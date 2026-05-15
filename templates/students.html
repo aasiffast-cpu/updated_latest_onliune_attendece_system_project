@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Smart Attendance — Students</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">👁</div>
+    <span class="brand-name">FaceAttend</span>
+  </div>
+  <ul class="nav-links">
+    <li><a href="/" class="nav-link"><span class="nav-icon">⚡</span>Dashboard</a></li>
+    <li><a href="/live" class="nav-link"><span class="nav-icon">🎥</span>Live Detection</a></li>
+    <li><a href="/students" class="nav-link active"><span class="nav-icon">👥</span>Students</a></li>
+    <li><a href="/match_photo" class="nav-link"><span class="nav-icon">📸</span>Match Photo</a></li>
+    <li><a href="/attendance" class="nav-link"><span class="nav-icon">📋</span>Records</a></li>
+    <li><a href="/download" class="nav-link"><span class="nav-icon">📥</span>Download Excel</a></li>
+  </ul>
+  <div class="sidebar-footer">
+    <form action="/reload_encodings" method="POST">
+      <button type="submit" class="reload-btn">🔄 Reload Faces</button>
+    </form>
+  </div>
+</nav>
+
+<main class="main-content">
+  <header class="topbar">
+    <div class="topbar-left">
+      <h1 class="page-title">Student Management</h1>
+      <span class="page-sub">FA24-BSC-121 onwards · Add names &amp; upload photos per student</span>
+    </div>
+    <div class="topbar-right">
+      <span class="live-badge active">
+        <span class="pulse-dot green"></span>
+        {{ students|length }} registered
+      </span>
+    </div>
+  </header>
+
+  <!-- Flash messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="alert alert-{{ cat }}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <!-- Add Range -->
+  <div class="filter-card" style="margin-bottom:20px">
+    <form action="/students/add_range" method="POST" class="filter-form">
+      <div class="filter-group">
+        <label>Add Reg Range (FA24-BSC-?)</label>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input type="number" name="start" value="121" min="100" max="999" class="filter-input" style="width:110px"/>
+          <span style="color:var(--text3)">to</span>
+          <input type="number" name="end"   value="160" min="100" max="999" class="filter-input" style="width:110px"/>
+        </div>
+      </div>
+      <div class="filter-actions">
+        <button type="submit" class="btn-primary">+ Add Range</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Student Table -->
+  <div class="table-card">
+    <div class="table-header" style="display:flex;justify-content:space-between;align-items:center;padding:16px 22px">
+      <h2>Student List</h2>
+      <input type="text" id="search-input" placeholder="Search reg no or name..." class="filter-input" style="width:260px"/>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table" id="students-table">
+        <thead>
+          <tr>
+            <th>Reg No</th>
+            <th>Name</th>
+            <th>Photos</th>
+            <th>Update Name</th>
+            <th>Upload Photo</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for reg, s in students.items() | sort %}
+          <tr>
+            <td><code style="color:#a5b4fc;font-size:13px">{{ reg }}</code></td>
+            <td>
+              {% if s.name %}
+                <span class="avatar-cell">{{ s.name[0].upper() }}</span>{{ s.name }}
+              {% else %}
+                <span style="color:var(--text3);font-style:italic">Not set</span>
+              {% endif %}
+            </td>
+            <td>
+              {% set photo_count = namespace(n=0) %}
+              {% set folder = "dataset/" + reg %}
+              <span class="badge {{ 'good' if s.name else 'bad' }}" id="pc-{{ reg }}">
+                {% if s.name %}Ready{% else %}No Name{% endif %}
+              </span>
+            </td>
+            <td>
+              <form action="/students/update" method="POST" class="inline-form">
+                <input type="hidden" name="reg_no" value="{{ reg }}"/>
+                <input type="text" name="name" value="{{ s.name }}"
+                       placeholder="Enter full name" class="filter-input"
+                       style="width:160px;padding:6px 10px;font-size:13px"/>
+                <button type="submit" class="btn-primary" style="padding:6px 12px;font-size:12px">Save</button>
+              </form>
+            </td>
+            <td>
+              <form action="/students/upload_photo" method="POST" enctype="multipart/form-data" class="inline-form">
+                <input type="hidden" name="reg_no" value="{{ reg }}"/>
+                <input type="file" name="photo" accept="image/*" class="file-input" id="fi-{{ reg }}"
+                       onchange="this.form.submit()"/>
+                <label for="fi-{{ reg }}" class="file-label">📷 Add Photo</label>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<style>
+.inline-form { display:flex; align-items:center; gap:6px; }
+.file-input  { display:none; }
+.file-label  {
+  display:inline-flex; align-items:center; gap:5px;
+  padding:6px 12px;
+  background:rgba(99,102,241,0.15);
+  border:1px solid rgba(99,102,241,0.3);
+  border-radius:var(--radius-sm);
+  color:#a5b4fc; font-size:12px; font-weight:600;
+  cursor:pointer; transition:all var(--transition);
+}
+.file-label:hover { background:rgba(99,102,241,0.25); }
+</style>
+
+<script>
+document.getElementById("search-input").addEventListener("input", function() {
+  const q = this.value.toLowerCase();
+  document.querySelectorAll("#students-table tbody tr").forEach(row => {
+    const text = row.textContent.toLowerCase();
+    row.style.display = text.includes(q) ? "" : "none";
+  });
+});
+</script>
+</body>
+</html>

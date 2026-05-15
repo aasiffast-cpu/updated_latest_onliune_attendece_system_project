@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+.eggs/
+dist/
+build/
+*.egg
+
+# Virtual env
+venv/
+env/
+.venv/
+.env
+
+# Encodings (regenerate with encode.py)
+encodings.pkl
+
+# Attendance data (auto-generated)
+attendance/
+
+# Dataset (add your own photos)
+dataset/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.suo
+*.user
+
+# Logs
+*.log

@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Smart Attendance System — Project Requirements</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',Arial,sans-serif;background:#f8fafc;color:#1e293b;padding:30px 20px;font-size:13.5px;line-height:1.6}
+.page{max-width:820px;margin:0 auto;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 8px 40px rgba(0,0,0,.12)}
+.header{background:linear-gradient(135deg,#1e1b4b,#4338ca);padding:40px 44px 30px;color:#fff}
+.header h1{font-size:26px;font-weight:800;letter-spacing:-.5px}
+.header h1 span{color:#a5b4fc}
+.sub{font-size:14px;color:#c7d2fe;margin-top:4px}
+.meta{display:flex;gap:28px;margin-top:20px;padding-top:18px;border-top:1px solid rgba(255,255,255,.15)}
+.ml{display:flex;flex-direction:column;gap:2px}
+.ml-lbl{font-size:10px;color:#a5b4fc;text-transform:uppercase;letter-spacing:.8px;font-weight:700}
+.ml-val{font-size:13px;color:#e0e7ff;font-weight:500}
+.content{padding:36px 44px}
+.sec{margin-bottom:30px}
+.sec-title{font-size:15px;font-weight:700;color:#1e293b;margin-bottom:12px;padding-bottom:7px;border-bottom:2px solid #e2e8f0;display:flex;align-items:center;gap:8px}
+.sec-title .ic{width:26px;height:26px;background:linear-gradient(135deg,#6366f1,#8b5cf6);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
+.pill{padding:5px 12px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:99px;font-size:12px;font-weight:500;color:#334155;display:flex;align-items:center;gap:5px}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:2px}
+thead tr{background:#f8fafc}
+th{padding:9px 12px;text-align:left;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid #e2e8f0}
+td{padding:9px 12px;border-bottom:1px solid #f1f5f9;color:#374151;vertical-align:top}
+tr:hover td{background:#fafbff}
+.b{display:inline-block;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:700}
+.b-r{background:#fef2f2;color:#ef4444;border:1px solid #fecaca}
+.b-g{background:#f0fdf4;color:#22c55e;border:1px solid #bbf7d0}
+.b-b{background:#eff6ff;color:#3b82f6;border:1px solid #bfdbfe}
+.day-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:2px}
+.day-card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:12px 14px}
+.day-lbl{font-size:11px;font-weight:700;color:#6366f1;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
+.day-ttl{font-size:13px;font-weight:600;color:#1e293b;margin-bottom:4px}
+.day-desc{font-size:11.5px;color:#64748b;line-height:1.45}
+.tree{background:#0f172a;border-radius:9px;padding:18px 20px;font-family:'Courier New',monospace;font-size:12px;color:#94a3b8;line-height:1.75;margin-top:2px}
+.fo{color:#93c5fd;font-weight:600}.fi{color:#d1fae5}.cm{color:#475569}
+.grade-list{display:flex;flex-direction:column;gap:8px;margin-top:2px}
+.gr{display:flex;align-items:center;gap:10px;font-size:12.5px}
+.gr-lbl{width:190px;flex-shrink:0;color:#374151;font-weight:500}
+.gr-track{flex:1;height:7px;background:#e2e8f0;border-radius:99px;overflow:hidden}
+.gr-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#6366f1,#8b5cf6)}
+.gr-pct{width:36px;text-align:right;color:#6366f1;font-weight:700}
+.chk{list-style:none;display:flex;flex-direction:column;gap:6px;margin-top:2px}
+.chk li{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;color:#374151;padding:7px 11px;background:#f8fafc;border-radius:7px;border-left:3px solid #6366f1}
+.chk li::before{content:"☐";color:#6366f1;font-size:14px;flex-shrink:0;margin-top:-1px}
+.footer{background:#f8fafc;border-top:1px solid #e2e8f0;padding:16px 44px;display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#94a3b8}
+.footer strong{color:#6366f1}
+.print-btn{padding:6px 14px;background:#6366f1;color:#fff;border:none;border-radius:6px;font-size:12px;cursor:pointer;font-family:inherit}
+@media print{body{padding:0;background:#fff}.page{box-shadow:none;border-radius:0}.no-print{display:none}}
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- HEADER -->
+<div class="header">
+  <h1>Smart <span>Attendance</span> System</h1>
+  <div class="sub">AI-Powered Face Recognition · ML + Computer Vision · Final Lab Project</div>
+  <div class="meta">
+    <div class="ml"><span class="ml-lbl">Course</span><span class="ml-val">Artificial Intelligence Lab</span></div>
+    <div class="ml"><span class="ml-lbl">Semester</span><span class="ml-val">4th Semester</span></div>
+    <div class="ml"><span class="ml-lbl">Duration</span><span class="ml-val">10 Days</span></div>
+    <div class="ml"><span class="ml-lbl">Target Accuracy</span><span class="ml-val">≥ 90%</span></div>
+    <div class="ml"><span class="ml-lbl">Year</span><span class="ml-val">2025</span></div>
+  </div>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+
+  <!-- Overview -->
+  <div class="sec">
+    <div class="sec-title"><span class="ic">📌</span> Project Overview</div>
+    <p>A real-time AI-powered attendance system using <strong>computer vision and face recognition</strong> to automatically detect students via webcam and mark attendance — no manual roll-call needed. Includes a full <strong>Flask web dashboard</strong> with analytics, Excel export, live detection stream, and student-wise reports.</p>
+  </div>
+
+  <!-- Tech Stack -->
+  <div class="sec">
+    <div class="sec-title"><span class="ic">🛠</span> Technology Stack</div>
+    <div class="pills">
+      <div class="pill"><span class="dot" style="background:#3b82f6"></span>Python 3.10+</div>
+      <div class="pill"><span class="dot" style="background:#ef4444"></span>OpenCV</div>
+      <div class="pill"><span class="dot" style="background:#8b5cf6"></span>face_recognition</div>
+      <div class="pill"><span class="dot" style="background:#f59e0b"></span>dlib</div>
+      <div class="pill"><span class="dot" style="background:#22c55e"></span>Flask</div>
+      <div class="pill"><span class="dot" style="background:#06b6d4"></span>Pandas</div>
+      <div class="pill"><span class="dot" style="background:#84cc16"></span>openpyxl</div>
+      <div class="pill"><span class="dot" style="background:#f97316"></span>NumPy</div>
+      <div class="pill"><span class="dot" style="background:#ec4899"></span>Chart.js</div>
+    </div>
+  </div>
+
+  <!-- Features -->
+  <div class="sec">
+    <div class="sec-title"><span class="ic">✨</span> Feature Requirements</div>
+    <table>
+      <thead><tr><th>#</th><th>Feature</th><th>Description</th><th>Priority</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><strong>Dataset Collection</strong></td><td>Folder-based photos (5–10 per student, varied angles)</td><td><span class="b b-r">Must Have</span></td></tr>
+        <tr><td>2</td><td><strong>Face Encoding (AI)</strong></td><td>128-dim encodings via face_recognition, saved as .pkl</td><td><span class="b b-r">Must Have</span></td></tr>
+        <tr><td>3</td><td><strong>Real-time Detection</strong></td><td>Webcam stream, green/red bounding boxes, name labels</td><td><span class="b b-r">Must Have</span></td></tr>
+        <tr><td>4</td><td><strong>Confidence Threshold</strong></td><td>Unknown face if confidence &lt; 55% — prevents wrong marks</td><td><span class="b b-r">Must Have</span></td></tr>
+        <tr><td>5</td><td><strong>Duplicate Prevention</strong></td><td>One mark per student per session/day</td><td><span class="b b-r">Must Have</span></td></tr>
+        <tr><td>6</td><td><strong>Excel Export</strong></td><td>Date-wise .xlsx: Name, Date, Time, Status</td><td><span class="b b-r">Must Have</span></td></tr>
+        <tr><td>7</td><td><strong>Web Dashboard</strong></td><td>Stats cards, trend chart, student summary table</td><td><span class="b b-g">Nice to Have</span></td></tr>
+        <tr><td>8</td><td><strong>Chart.js Analytics</strong></td><td>Attendance % graph per student over time</td><td><span class="b b-g">Nice to Have</span></td></tr>
+        <tr><td>9</td><td><strong>Search &amp; Filter</strong></td><td>Filter records by student name or date</td><td><span class="b b-g">Nice to Have</span></td></tr>
+        <tr><td>10</td><td><strong>SMS / Email Alert</strong></td><td>Notify teacher on absence</td><td><span class="b b-b">Bonus</span></td></tr>
+        <tr><td>11</td><td><strong>Anti-Spoofing</strong></td><td>Liveness detection — prevent photo attacks</td><td><span class="b b-b">Bonus</span></td></tr>
+        <tr><td>12</td><td><strong>Mobile App</strong></td><td>Flutter / React Native front-end</td><td><span class="b b-b">Bonus</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 10-Day Plan -->
+  <div class="sec">
+    <div class="sec-title"><span class="ic">📅</span> 10-Day Development Plan</div>
+    <div class="day-grid">
+      <div class="day-card"><div class="day-lbl">Day 1</div><div class="day-ttl">Setup &amp; Environment</div><div class="day-desc">Python 3.10+, VS Code, install all libraries, create project structure</div></div>
+      <div class="day-card"><div class="day-lbl">Day 2</div><div class="day-ttl">Dataset Collection</div><div class="day-desc">5–10 photos per student, varied angles, organize dataset/ folders</div></div>
+      <div class="day-card"><div class="day-lbl">Day 3</div><div class="day-ttl">Face Encoding (encode.py)</div><div class="day-desc">128-dim encodings, save to encodings.pkl, test detection accuracy</div></div>
+      <div class="day-card"><div class="day-lbl">Day 4–5</div><div class="day-ttl">Real-Time Detection</div><div class="day-desc">Webcam feed, bounding boxes, confidence threshold, auto attendance mark</div></div>
+      <div class="day-card"><div class="day-lbl">Day 5–6</div><div class="day-ttl">Attendance Records</div><div class="day-desc">Pandas Excel export, duplicate guard, date-wise file auto-generation</div></div>
+      <div class="day-card"><div class="day-lbl">Day 7–9</div><div class="day-ttl">Web Dashboard (WOW)</div><div class="day-desc">Flask app, Chart.js graphs, download button, live session feed, filter</div></div>
+      <div class="day-card"><div class="day-lbl">Day 10</div><div class="day-ttl">Testing &amp; Demo Prep</div><div class="day-desc">Test on 5–10 students, 90%+ accuracy, prepare final report &amp; demo</div></div>
+      <div class="day-card" style="border-color:#6366f1;background:#f5f3ff"><div class="day-lbl" style="color:#7c3aed">Bonus</div><div class="day-ttl">Future Improvements</div><div class="day-desc">SMS alerts, anti-spoofing, mobile app, cloud deployment</div></div>
+    </div>
+  </div>
+
+  <!-- File Structure -->
+  <div class="sec">
+    <div class="sec-title"><span class="ic">📁</span> Project File Structure</div>
+    <div class="tree">
+<span class="fo">online_attendece_system/</span><br>
+├── <span class="fo">dataset/</span>           <span class="cm"># Student photo folders (1 per student)</span><br>
+│   └── <span class="fo">AliKhan/</span>photo1.jpg, photo2.jpg ...<br>
+├── <span class="fo">attendance/</span>        <span class="cm"># Auto-generated Excel files</span><br>
+│   └── <span class="fi">attendance_YYYY-MM-DD.xlsx</span><br>
+├── <span class="fo">static/css/</span><span class="fi">style.css</span>     <span class="cm"># Dashboard styling</span><br>
+├── <span class="fo">templates/</span><br>
+│   ├── <span class="fi">index.html</span>         <span class="cm"># Main dashboard</span><br>
+│   ├── <span class="fi">live.html</span>          <span class="cm"># Live detection page</span><br>
+│   └── <span class="fi">attendance.html</span>    <span class="cm"># Records viewer</span><br>
+├── <span class="fi">app.py</span>               <span class="cm"># Flask main app</span><br>
+├── <span class="fi">encode.py</span>            <span class="cm"># Face encoding generator</span><br>
+├── <span class="fi">detect.py</span>            <span class="cm"># Standalone detector (no Flask)</span><br>
+├── <span class="fi">encodings.pkl</span>        <span class="cm"># Generated face data</span><br>
+├── <span class="fi">requirements.txt</span>     <span class="cm"># Python dependencies</span><br>
+└── <span class="fi">README.md</span>            <span class="cm"># Setup guide</span>
+    </div>
+  </div>
+
+  <!-- Grading -->
+  <div class="sec">
+    <div class="sec-title"><span class="ic">🎯</span> Suggested Grading (100 Marks)</div>
+    <div class="grade-list">
+      <div class="gr"><span class="gr-lbl">Face Recognition Accuracy</span><div class="gr-track"><div class="gr-fill" style="width:30%"></div></div><span class="gr-pct">30%</span></div>
+      <div class="gr"><span class="gr-lbl">Web Dashboard &amp; UI Quality</span><div class="gr-track"><div class="gr-fill" style="width:25%"></div></div><span class="gr-pct">25%</span></div>
+      <div class="gr"><span class="gr-lbl">Code Quality &amp; Structure</span><div class="gr-track"><div class="gr-fill" style="width:20%"></div></div><span class="gr-pct">20%</span></div>
+      <div class="gr"><span class="gr-lbl">Excel / Data Export</span><div class="gr-track"><div class="gr-fill" style="width:15%"></div></div><span class="gr-pct">15%</span></div>
+      <div class="gr"><span class="gr-lbl">Bonus Features</span><div class="gr-track"><div class="gr-fill" style="width:10%"></div></div><span class="gr-pct">10%</span></div>
+    </div>
+  </div>
+
+  <!-- Performance Targets -->
+  <div class="sec">
+    <div class="sec-title"><span class="ic">📊</span> Performance Targets</div>
+    <table>
+      <thead><tr><th>Metric</th><th>Target</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Recognition Accuracy</strong></td><td>≥ 90%</td><td>Test on 5–10 real students</td></tr>
+        <tr><td><strong>Processing Speed</strong></td><td>≥ 10 FPS</td><td>Standard laptop webcam</td></tr>
+        <tr><td><strong>False Positive Rate</strong></td><td>&lt; 5%</td><td>Unknown shown as "Unknown"</td></tr>
+        <tr><td><strong>Duplicate Prevention</strong></td><td>100%</td><td>One mark per student per day</td></tr>
+        <tr><td><strong>Excel Export</strong></td><td>One-click</td><td>Download from dashboard</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Deliverables -->
+  <div class="sec">
+    <div class="sec-title"><span class="ic">📦</span> Final Deliverables Checklist</div>
+    <ul class="chk">
+      <li>Complete source code (app.py, encode.py, detect.py, templates, CSS)</li>
+      <li>requirements.txt with all Python dependencies</li>
+      <li>Dataset folder with ≥ 5 registered student folders</li>
+      <li>encodings.pkl generated and tested successfully</li>
+      <li>Sample attendance Excel files (attendance_YYYY-MM-DD.xlsx)</li>
+      <li>Working web dashboard — live stream, records, charts, download button</li>
+      <li>README.md with full setup and usage instructions</li>
+      <li>Final report: accuracy %, FPS, false positive rate, future improvements</li>
+      <li>Live demo — recognize ≥ 5 classmates in real-time</li>
+    </ul>
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <span>Smart Attendance System — <strong>AI Lab Final Project 2025</strong></span>
+  <button class="print-btn no-print" onclick="window.print()">🖨 Save as PDF</button>
+</div>
+
+</div>
+</body>
+</html>

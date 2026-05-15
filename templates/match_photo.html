@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Smart Attendance — Match Photo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">👁</div>
+    <span class="brand-name">FaceAttend</span>
+  </div>
+  <ul class="nav-links">
+    <li><a href="/" class="nav-link"><span class="nav-icon">⚡</span>Dashboard</a></li>
+    <li><a href="/live" class="nav-link"><span class="nav-icon">🎥</span>Live Detection</a></li>
+    <li><a href="/students" class="nav-link"><span class="nav-icon">👥</span>Students</a></li>
+    <li><a href="/match_photo" class="nav-link active"><span class="nav-icon">📸</span>Match Photo</a></li>
+    <li><a href="/attendance" class="nav-link"><span class="nav-icon">📋</span>Records</a></li>
+    <li><a href="/download" class="nav-link"><span class="nav-icon">📥</span>Download Excel</a></li>
+  </ul>
+  <div class="sidebar-footer">
+    <form action="/reload_encodings" method="POST">
+      <button type="submit" class="reload-btn">🔄 Reload Faces</button>
+    </form>
+  </div>
+</nav>
+
+<main class="main-content">
+  <header class="topbar">
+    <div class="topbar-left">
+      <h1 class="page-title">Match Photo</h1>
+      <span class="page-sub">Upload a student photo → AI compares → marks attendance if 65%+ match</span>
+    </div>
+  </header>
+
+  <div class="match-layout">
+
+    <!-- Upload Card -->
+    <div class="upload-card">
+      <div class="upload-zone" id="upload-zone">
+        <div class="upload-icon">📸</div>
+        <p class="upload-title">Drop photo here or click to browse</p>
+        <p class="upload-sub">JPG, PNG, WEBP supported · One face per photo</p>
+        <input type="file" id="photo-input" accept="image/*" hidden/>
+        <button class="btn-primary" onclick="document.getElementById('photo-input').click()" style="margin-top:14px">
+          Choose Photo
+        </button>
+      </div>
+
+      <!-- Preview -->
+      <div class="preview-wrap" id="preview-wrap" style="display:none">
+        <img id="preview-img" alt="Preview" class="preview-img"/>
+        <div class="preview-actions">
+          <button class="btn-primary" id="match-btn" onclick="matchPhoto()">
+            🔍 Match &amp; Mark Attendance
+          </button>
+          <button class="btn-ghost" onclick="resetForm()">↩ Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Result Card -->
+    <div class="result-card" id="result-card" style="display:none">
+      <div class="result-icon" id="result-icon">⏳</div>
+      <div class="result-title" id="result-title">Matching...</div>
+      <div class="result-sub" id="result-sub"></div>
+
+      <div class="result-detail" id="result-detail" style="display:none">
+        <div class="detail-row">
+          <span class="detail-label">Reg No</span>
+          <span class="detail-value" id="d-reg">—</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Name</span>
+          <span class="detail-value" id="d-name">—</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Confidence</span>
+          <span class="detail-value" id="d-conf">—</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Status</span>
+          <span class="detail-value" id="d-status">—</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Batch History -->
+    <div class="batch-card">
+      <h3>Session Results</h3>
+      <div class="batch-list" id="batch-list">
+        <div class="empty-state"><span>📋</span><p>No matches yet this session</p></div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<style>
+.match-layout {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  grid-template-rows: auto auto;
+  gap: 20px;
+}
+
+.upload-card, .result-card, .batch-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+
+.upload-card { grid-column: 1; grid-row: 1; }
+.result-card { grid-column: 2; grid-row: 1; text-align: center; }
+.batch-card  { grid-column: 1 / -1; grid-row: 2; }
+
+.upload-zone {
+  border: 2px dashed rgba(99,102,241,0.4);
+  border-radius: 12px;
+  padding: 40px;
+  text-align: center;
+  transition: all var(--transition);
+}
+
+.upload-zone.drag-over {
+  border-color: var(--accent);
+  background: rgba(99,102,241,0.08);
+}
+
+.upload-icon { font-size: 48px; margin-bottom: 12px; }
+.upload-title { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+.upload-sub   { font-size: 13px; color: var(--text3); }
+
+.preview-wrap { text-align: center; }
+.preview-img  {
+  max-width: 100%; max-height: 300px;
+  border-radius: 10px;
+  border: 2px solid var(--border);
+  margin-bottom: 16px;
+  object-fit: contain;
+}
+
+.preview-actions { display: flex; gap: 10px; justify-content: center; }
+
+/* Result */
+.result-icon  { font-size: 40px; margin-bottom: 12px; }
+.result-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+.result-sub   { font-size: 13px; color: var(--text3); margin-bottom: 16px; }
+
+.result-card.matched  { border-color: rgba(34,197,94,0.4); background: rgba(34,197,94,0.05); }
+.result-card.failed   { border-color: rgba(239,68,68,0.4);  background: rgba(239,68,68,0.05); }
+
+.result-detail { width: 100%; text-align: left; margin-top: 12px; }
+.detail-row {
+  display: flex; justify-content: space-between;
+  padding: 7px 0; border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.detail-label { color: var(--text3); }
+.detail-value { color: var(--text); font-weight: 600; }
+
+/* Batch list */
+.batch-list { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.batch-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  animation: slideIn 0.3s ease;
+}
+.batch-item.ok   { border-color: rgba(34,197,94,0.3); }
+.batch-item.fail { border-color: rgba(239,68,68,0.3); }
+
+.batch-card h3 { font-size: 15px; font-weight: 600; }
+</style>
+
+<script>
+const photoInput = document.getElementById("photo-input");
+const previewWrap = document.getElementById("preview-wrap");
+const uploadZone  = document.getElementById("upload-zone");
+const previewImg  = document.getElementById("preview-img");
+let selectedFile  = null;
+
+photoInput.addEventListener("change", (e) => {
+  if (e.target.files[0]) showPreview(e.target.files[0]);
+});
+
+// Drag & drop
+uploadZone.addEventListener("dragover", (e) => { e.preventDefault(); uploadZone.classList.add("drag-over"); });
+uploadZone.addEventListener("dragleave", () => uploadZone.classList.remove("drag-over"));
+uploadZone.addEventListener("drop", (e) => {
+  e.preventDefault();
+  uploadZone.classList.remove("drag-over");
+  if (e.dataTransfer.files[0]) showPreview(e.dataTransfer.files[0]);
+});
+
+function showPreview(file) {
+  selectedFile = file;
+  const reader = new FileReader();
+  reader.onload = (e) => { previewImg.src = e.target.result; };
+  reader.readAsDataURL(file);
+  uploadZone.style.display  = "none";
+  previewWrap.style.display = "block";
+}
+
+function resetForm() {
+  selectedFile = null;
+  photoInput.value = "";
+  uploadZone.style.display  = "block";
+  previewWrap.style.display = "none";
+  const rc = document.getElementById("result-card");
+  rc.style.display = "none";
+  rc.className = "result-card";
+}
+
+async function matchPhoto() {
+  if (!selectedFile) return;
+
+  const rc = document.getElementById("result-card");
+  rc.style.display = "block";
+  rc.className = "result-card";
+  document.getElementById("result-icon").textContent  = "⏳";
+  document.getElementById("result-title").textContent = "Matching face...";
+  document.getElementById("result-sub").textContent   = "Comparing against registered students";
+  document.getElementById("result-detail").style.display = "none";
+
+  const btn = document.getElementById("match-btn");
+  btn.disabled = true;
+
+  const formData = new FormData();
+  formData.append("photo", selectedFile);
+
+  try {
+    const res  = await fetch("/match_photo", { method: "POST", body: formData });
+    const data = await res.json();
+
+    if (data.matched) {
+      rc.className = "result-card matched";
+      document.getElementById("result-icon").textContent  = "✅";
+      document.getElementById("result-title").textContent = "Match Found!";
+      document.getElementById("result-sub").textContent   = data.message;
+      document.getElementById("d-reg").textContent   = data.reg_no;
+      document.getElementById("d-name").textContent  = data.name;
+      document.getElementById("d-conf").textContent  = data.confidence + "%";
+      document.getElementById("d-status").textContent = data.newly_marked ? "Newly Marked" : "Already Marked";
+      document.getElementById("result-detail").style.display = "block";
+      addBatchItem(true, data.reg_no, data.name, data.confidence);
+    } else {
+      rc.className = "result-card failed";
+      document.getElementById("result-icon").textContent  = "❌";
+      document.getElementById("result-title").textContent = "No Match";
+      document.getElementById("result-sub").textContent   = data.message;
+      document.getElementById("result-detail").style.display = "none";
+      addBatchItem(false, "—", "Unknown", data.confidence || 0);
+    }
+  } catch (e) {
+    document.getElementById("result-title").textContent = "Error: " + e.message;
+  }
+  btn.disabled = false;
+}
+
+function addBatchItem(ok, reg, name, conf) {
+  const list = document.getElementById("batch-list");
+  const empty = list.querySelector(".empty-state");
+  if (empty) empty.remove();
+
+  const now  = new Date().toLocaleTimeString();
+  const item = document.createElement("div");
+  item.className = `batch-item ${ok ? "ok" : "fail"}`;
+  item.innerHTML = `
+    <span style="font-size:20px">${ok ? "✅" : "❌"}</span>
+    <div>
+      <div style="font-weight:600">${name} <span style="color:var(--text3)">${reg}</span></div>
+      <div style="font-size:11px;color:var(--text3)">${conf}% conf · ${now}</div>
+    </div>`;
+  list.prepend(item);
+}
+</script>
+</body>
+</html>

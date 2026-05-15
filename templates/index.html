@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Smart Attendance — Dashboard</title>
+<meta name="description" content="AI-powered face recognition attendance system dashboard"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">👁</div>
+    <span class="brand-name">FaceAttend</span>
+  </div>
+  <ul class="nav-links">
+    <li><a href="/" class="nav-link active" id="nav-dashboard"><span class="nav-icon">⚡</span>Dashboard</a></li>
+    <li><a href="/live" class="nav-link" id="nav-live"><span class="nav-icon">🎥</span>Live Detection</a></li>
+    <li><a href="/students" class="nav-link" id="nav-students"><span class="nav-icon">👥</span>Students</a></li>
+    <li><a href="/match_photo" class="nav-link" id="nav-match"><span class="nav-icon">📸</span>Match Photo</a></li>
+    <li><a href="/attendance" class="nav-link" id="nav-records"><span class="nav-icon">📋</span>Records</a></li>
+    <li><a href="/download" class="nav-link" id="nav-download"><span class="nav-icon">📥</span>Download Excel</a></li>
+  </ul>
+  <div class="sidebar-footer">
+    <form action="/reload_encodings" method="POST">
+      <button type="submit" class="reload-btn">🔄 Reload Faces</button>
+    </form>
+  </div>
+</nav>
+
+<!-- Main -->
+<main class="main-content">
+  <header class="topbar">
+    <div class="topbar-left">
+      <h1 class="page-title">Dashboard</h1>
+      <span class="page-sub">{{ today_date }}</span>
+    </div>
+    <div class="topbar-right">
+      <div class="live-badge {% if session_marked %}active{% endif %}">
+        <span class="pulse-dot"></span>
+        {{ session_marked|length }} marked today
+      </div>
+    </div>
+  </header>
+
+  <!-- Class Info Banner -->
+  <div class="class-info-bar">
+    <div class="ci-item">
+      <span class="ci-icon">🏫</span>
+      <div>
+        <span class="ci-label">Campus</span>
+        <span class="ci-value">{{ ci.campus }}</span>
+      </div>
+    </div>
+    <div class="ci-divider"></div>
+    <div class="ci-item">
+      <span class="ci-icon">👩‍🏫</span>
+      <div>
+        <span class="ci-label">Teacher</span>
+        <span class="ci-value">{{ ci.teacher }}</span>
+      </div>
+    </div>
+    <div class="ci-divider"></div>
+    <div class="ci-item">
+      <span class="ci-icon">📚</span>
+      <div>
+        <span class="ci-label">Course</span>
+        <span class="ci-value">{{ ci.course }} ({{ ci.subject_code }})</span>
+      </div>
+    </div>
+    <div class="ci-divider"></div>
+    <div class="ci-item">
+      <span class="ci-icon">🎓</span>
+      <div>
+        <span class="ci-label">Class</span>
+        <span class="ci-value">{{ ci.class }} · {{ ci.program }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Flash messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="alert alert-{{ cat }}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <!-- Stats Cards -->
+  <section class="stats-grid">
+    <div class="stat-card card-blue">
+      <div class="stat-icon">👥</div>
+      <div class="stat-info">
+        <span class="stat-value" id="total-students">{{ total_students }}</span>
+        <span class="stat-label">Registered Students</span>
+      </div>
+    </div>
+    <div class="stat-card card-green">
+      <div class="stat-icon">✅</div>
+      <div class="stat-info">
+        <span class="stat-value" id="today-count">{{ today_count }}</span>
+        <span class="stat-label">Present Today</span>
+      </div>
+    </div>
+    <div class="stat-card card-purple">
+      <div class="stat-icon">📊</div>
+      <div class="stat-info">
+        <span class="stat-value">{{ total_records }}</span>
+        <span class="stat-label">Total Records</span>
+      </div>
+    </div>
+    <div class="stat-card card-orange">
+      <div class="stat-icon">📈</div>
+      <div class="stat-info">
+        <span class="stat-value">
+          {% if total_students > 0 %}
+            {{ "%.0f"|format((today_count / total_students) * 100) }}%
+          {% else %}0%{% endif %}
+        </span>
+        <span class="stat-label">Today's Rate</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Charts Row -->
+  <section class="charts-row">
+    <div class="chart-card wide">
+      <div class="chart-header">
+        <h2>Attendance Trend (Last 14 Days)</h2>
+      </div>
+      <div class="chart-body">
+        <canvas id="trendChart" height="100"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <h2>Today's Session</h2>
+      </div>
+      <div class="session-list" id="session-list">
+        {% if session_marked %}
+          {% for name in session_marked %}
+            <div class="session-item">
+              <span class="session-avatar">{{ name[0].upper() }}</span>
+              <span class="session-name">{{ name }}</span>
+              <span class="session-badge">✓</span>
+            </div>
+          {% endfor %}
+        {% else %}
+          <div class="empty-state">
+            <span>🎥</span>
+            <p>No attendance marked yet.<br>Start live detection!</p>
+          </div>
+        {% endif %}
+      </div>
+      <a href="/live" class="start-btn">Start Live Detection →</a>
+    </div>
+  </section>
+
+  <!-- Student Stats Table -->
+  {% if student_stats %}
+  <section class="table-card">
+    <div class="table-header">
+      <h2>Student Attendance Summary</h2>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table" id="student-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Reg No</th>
+            <th>Student Name</th>
+            <th>Days Present</th>
+            <th>Attendance %</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in student_stats %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td><code style="color:#a5b4fc;font-size:12px">{{ s.reg }}</code></td>
+            <td><span class="avatar-cell">{{ s.name[0].upper() }}</span>{{ s.name }}</td>
+            <td>{{ s.present }}</td>
+            <td>
+              <div class="progress-bar-wrap">
+                <div class="progress-bar" style="width: {{ [s.pct, 100]|min }}%"
+                     data-pct="{{ s.pct }}"></div>
+              </div>
+              {{ s.pct }}%
+            </td>
+            <td>
+              {% if s.pct >= 75 %}
+                <span class="badge good">Good</span>
+              {% elif s.pct >= 50 %}
+                <span class="badge warn">At Risk</span>
+              {% else %}
+                <span class="badge bad">Low</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+</main>
+
+<script>
+// Trend Chart
+const trendLabels = {{ trend_labels | tojson }};
+const trendData   = {{ trend_data   | tojson }};
+
+const ctx = document.getElementById("trendChart").getContext("2d");
+new Chart(ctx, {
+  type: "line",
+  data: {
+    labels: trendLabels.length ? trendLabels : ["No data"],
+    datasets: [{
+      label: "Students Present",
+      data: trendData.length ? trendData : [0],
+      fill: true,
+      backgroundColor: "rgba(99,102,241,0.15)",
+      borderColor: "#6366f1",
+      borderWidth: 2.5,
+      pointBackgroundColor: "#6366f1",
+      pointRadius: 5,
+      tension: 0.4,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: "rgba(255,255,255,0.05)" }, ticks: { color: "#94a3b8" } },
+      y: { grid: { color: "rgba(255,255,255,0.05)" }, ticks: { color: "#94a3b8", stepSize: 1 }, beginAtZero: true }
+    }
+  }
+});
+
+// Animate progress bars
+document.querySelectorAll(".progress-bar").forEach(bar => {
+  const pct = parseFloat(bar.dataset.pct);
+  bar.style.background = pct >= 75 ? "#22c55e" : pct >= 50 ? "#f59e0b" : "#ef4444";
+});
+</script>
+</body>
+</html>

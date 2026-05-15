@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Smart Attendance — Live Detection</title>
+<meta name="description" content="Real-time face recognition attendance marking via webcam"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">👁</div>
+    <span class="brand-name">FaceAttend</span>
+  </div>
+  <ul class="nav-links">
+    <li><a href="/" class="nav-link" id="nav-dashboard"><span class="nav-icon">⚡</span>Dashboard</a></li>
+    <li><a href="/live" class="nav-link active" id="nav-live"><span class="nav-icon">🎥</span>Live Detection</a></li>
+    <li><a href="/attendance" class="nav-link" id="nav-records"><span class="nav-icon">📋</span>Records</a></li>
+    <li><a href="/download" class="nav-link" id="nav-download"><span class="nav-icon">📥</span>Download Excel</a></li>
+  </ul>
+  <div class="sidebar-footer">
+    <form action="/reload_encodings" method="POST">
+      <button type="submit" class="reload-btn">🔄 Reload Faces</button>
+    </form>
+  </div>
+</nav>
+
+<!-- Main -->
+<main class="main-content">
+  <header class="topbar">
+    <div class="topbar-left">
+      <h1 class="page-title">Live Detection</h1>
+      <span class="page-sub">Real-time face recognition • Threshold: {{ threshold }}% confidence</span>
+    </div>
+    <div class="topbar-right">
+      <div class="live-badge active">
+        <span class="pulse-dot"></span>
+        <span id="live-count">0</span> marked
+      </div>
+    </div>
+  </header>
+
+  <div class="live-layout">
+
+    <!-- Camera Feed -->
+    <div class="camera-card">
+      <div class="camera-header">
+        <span class="cam-status" id="cam-status">
+          <span class="pulse-dot green"></span> LIVE
+        </span>
+        <span class="cam-info">Registered: {{ total_registered }} students</span>
+      </div>
+      <div class="camera-wrap">
+        <img src="{{ url_for('video_feed') }}" id="video-feed"
+             alt="Live camera feed" class="video-stream"/>
+        <div class="camera-overlay" id="cam-overlay">
+          <div class="overlay-text">📷 Camera Loading...</div>
+        </div>
+      </div>
+      <div class="camera-footer">
+        <div class="cam-tip">💡 Face the camera clearly • Good lighting • Stay within frame</div>
+      </div>
+    </div>
+
+    <!-- Right Panel -->
+    <div class="live-panel">
+
+      <!-- Instructions -->
+      <div class="info-card">
+        <h3>How It Works</h3>
+        <div class="steps">
+          <div class="step"><span class="step-num">1</span><p>Camera ke samne clearly face karo</p></div>
+          <div class="step"><span class="step-num">2</span><p>AI sirf <strong>face scan</strong> karta hai — eyes, nose, jaw</p></div>
+          <div class="step"><span class="step-num">3</span><p>60%+ match = green box + naam show</p></div>
+          <div class="step"><span class="step-num">4</span><p>Attendance auto-mark — Excel mein save</p></div>
+        </div>
+        <div style="margin-top:14px;padding:10px 12px;background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.25);border-radius:8px;font-size:12px;color:#86efac;line-height:1.6">
+          <strong>Clothes change?</strong> Koi issue nahi!<br/>
+          System sirf <strong>facial features</strong> use karta hai:<br/>
+          Eyes &bull; Nose bridge &bull; Jaw &bull; Cheekbones<br/>
+          Kapde, hair style, background = <strong>ignored</strong>
+        </div>
+      </div>
+
+      <!-- Live Marked List -->
+      <div class="marked-card">
+        <div class="marked-header">
+          <h3>Marked This Session</h3>
+          <span class="badge-count" id="badge-count">0</span>
+        </div>
+        <div class="marked-list" id="marked-list">
+          <div class="empty-state" id="empty-msg">
+            <span>👤</span>
+            <p>Waiting for faces...</p>
+          </div>
+        </div>
+        <a href="/download" class="download-btn" id="dl-btn">
+          📥 Download Today's Excel
+        </a>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<script>
+// Poll session every 2s to update marked list
+let knownMarked = new Set();
+
+async function pollSession() {
+  try {
+    const res  = await fetch("/api/session");
+    const data = await res.json();
+    const list = document.getElementById("marked-list");
+    const emptyMsg = document.getElementById("empty-msg");
+    const badgeCount = document.getElementById("badge-count");
+    const liveCount  = document.getElementById("live-count");
+
+    badgeCount.textContent = data.count;
+    liveCount.textContent  = data.count;
+
+    // Add new names only (smooth UX)
+    data.marked.forEach(name => {
+      if (!knownMarked.has(name)) {
+        knownMarked.add(name);
+        if (emptyMsg) emptyMsg.remove();
+
+        const item = document.createElement("div");
+        item.className = "session-item new";
+        item.innerHTML = `
+          <span class="session-avatar">${name[0].toUpperCase()}</span>
+          <span class="session-name">${name}</span>
+          <span class="session-badge">✓</span>`;
+        list.prepend(item);
+
+        setTimeout(() => item.classList.remove("new"), 600);
+      }
+    });
+  } catch (e) { /* camera not ready */ }
+}
+
+setInterval(pollSession, 2000);
+pollSession();
+
+// Hide overlay once feed loads
+document.getElementById("video-feed").addEventListener("load", () => {
+  document.getElementById("cam-overlay").style.display = "none";
+});
+</script>
+</body>
+</html>
