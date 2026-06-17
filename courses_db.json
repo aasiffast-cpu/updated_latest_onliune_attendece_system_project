@@ -1,0 +1,72 @@
+[
+  {
+    "semester": "4",
+    "course": "Artificial Intelligence Lab",
+    "course_code": "CSC232L",
+    "instructor": "Ms. Kanwal Fatima",
+    "class": "FA24-BCS-C",
+    "program": "BCS",
+    "campus": "COMSATS University Islamabad - Sahiwal Campus",
+    "session": "SP26"
+  },
+  {
+    "semester": "4",
+    "course": "Computer Networks",
+    "course_code": "CSC311",
+    "instructor": "Mr. Khias ul Din Bulbul",
+    "class": "FA24-BCS-C",
+    "program": "BCS",
+    "campus": "COMSATS University Islamabad - Sahiwal Campus",
+    "session": "SP26"
+  },
+  {
+    "semester": "4",
+    "course": "Computer Networks",
+    "course_code": "CSC311",
+    "instructor": "Mr. Muhammad Usman Nasir",
+    "class": "FA24-BCS-D",
+    "program": "BCS",
+    "campus": "COMSATS University Islamabad - Sahiwal Campus",
+    "session": "SP26"
+  },
+  {
+    "semester": "4",
+    "course": "MVC (Web Engineering)",
+    "course_code": "CSC341",
+    "instructor": "Dr. Asma Iqrar Ali",
+    "class": "FA24-BCS-C",
+    "program": "BCS",
+    "campus": "COMSATS University Islamabad - Sahiwal Campus",
+    "session": "SP26"
+  },
+  {
+    "semester": "4",
+    "course": "Expository Writing",
+    "course_code": "ENG211",
+    "instructor": "Ms. Tahreem Saeed",
+    "class": "FA24-BCS-C",
+    "program": "BCS",
+    "campus": "COMSATS University Islamabad - Sahiwal Campus",
+    "session": "SP26"
+  },
+  {
+    "semester": "4",
+    "course": "Information Security",
+    "course_code": "CSC351",
+    "instructor": "Mr. Muhammad Umar",
+    "class": "FA24-BCS-C",
+    "program": "BCS",
+    "campus": "COMSATS University Islamabad - Sahiwal Campus",
+    "session": "SP26"
+  },
+  {
+    "semester": "4",
+    "course": "Information Security Lab",
+    "course_code": "CSC351L",
+    "instructor": "Ahmad Farid Khan",
+    "class": "FA24-BCS-C",
+    "program": "BCS",
+    "campus": "COMSATS University Islamabad - Sahiwal Campus",
+    "session": "SP26"
+  }
+]

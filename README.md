@@ -1,63 +1,67 @@
-# 🎓 Smart Attendance System
-### AI-Powered Face Recognition | ML + Computer Vision Project
+# 🎓 Smart Attendance System — CUI Sahuwal Campus
+
+> **AI-Powered Face Recognition Attendance & Student Portal**
+> COMSATS University Islamabad — Sahiwal Campus
 
 ---
 
-## 📌 Overview
+## 🚀 Features
 
-A real-time automatic attendance system that uses **face recognition** to mark student attendance via webcam. No manual roll-call needed — just look at the camera!
-
-**Tech Stack:** Python · OpenCV · face_recognition · Flask · Pandas · Chart.js
+| Module | Description |
+|--------|-------------|
+| 👁 **Live Face Detection** | Real-time attendance via webcam |
+| 📸 **Photo Match** | Upload a photo to mark attendance |
+| 🎓 **Student Portal** | Per-class marks management (4 Quizzes, 4 Assignments, Mid, Final) |
+| 📊 **Charts & Graphs** | Per-student performance charts inside each student detail |
+| 🔒 **Firewall / Security** | Rate limiting, bot blocking, path scan detection |
+| 🛡 **Admin Dashboard** | Secure admin panel with attack notifications |
+| 📥 **Excel Export** | Download attendance & marks as Excel files |
 
 ---
 
-## ⚡ Quick Start
+## ⚙️ Setup Instructions
 
-### Step 1 — Install Dependencies
+### 1. Clone the Repository
+```bash
+git clone https://github.com/YOUR_USERNAME/online_attendece_system.git
+cd online_attendece_system
+```
 
-> **Windows users:** `dlib` (required by face_recognition) needs CMake + Visual Studio Build Tools.
-> Install from: https://cmake.org/download/ and https://visualstudio.microsoft.com/visual-cpp-build-tools/
-
+### 2. Install Dependencies
 ```bash
 pip install -r requirements.txt
 ```
 
-### Step 2 — Add Student Photos
+> ⚠️ **Note:** `face-recognition` requires `dlib` which needs CMake.
+> On Windows, install [CMake](https://cmake.org/download/) and [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) first.
 
-Create folders inside `dataset/` — one folder per student:
-
+### 3. Add Student Photos
+Place student photos in:
 ```
 dataset/
-├── AliKhan/
-│   ├── photo1.jpg
-│   ├── photo2.jpg
-│   └── photo3.jpg
-├── SaraAhmed/
-│   ├── photo1.jpg
-│   └── photo2.jpg
+  FA24-BCS-121/
+    photo1.jpg
+  FA24-BCS-122/
+    photo1.jpg
+  ...
 ```
 
-**Tips for best accuracy:**
-- 5–10 photos per student
-- Different angles (front, slight left/right)
-- Good lighting, no blur
-- Only ONE face per photo
-
-### Step 3 — Generate Face Encodings
-
-```bash
-python encode.py
-```
-
-This creates `encodings.pkl` — run it again whenever you add new students.
-
-### Step 4 — Run the App
-
+### 4. Run the Application
 ```bash
 python app.py
 ```
 
-Open browser at: **http://127.0.0.1:5000**
+Open: **http://127.0.0.1:5000**
+
+---
+
+## 🔐 Admin Access
+
+| Field | Value |
+|-------|-------|
+| URL | http://127.0.0.1:5000/admin/login |
+| Email | `asifhavelilakha@gmail.com` |
+| Password | `asif1632` |
 
 ---
 
@@ -65,80 +69,58 @@ Open browser at: **http://127.0.0.1:5000**
 
 ```
 online_attendece_system/
-├── dataset/              ← Student photo folders
-├── attendance/           ← Auto-generated Excel files (date-wise)
+├── app.py                  # Main Flask application
+├── requirements.txt        # Python dependencies
+├── courses_db.json         # Available courses
+├── students.json           # Student registry
+├── templates/              # HTML templates
+│   ├── index.html          # Dashboard
+│   ├── live.html           # Live detection
+│   ├── portal.html         # Student portal
+│   ├── admin.html          # Admin dashboard
+│   ├── admin_login.html    # Admin login
+│   ├── security.html       # Security dashboard
+│   └── firewall.html       # Firewall block page
 ├── static/
-│   └── css/style.css     ← Dashboard styling
-├── templates/
-│   ├── index.html        ← Main dashboard
-│   ├── live.html         ← Live camera detection page
-│   └── attendance.html   ← Records viewer & filter
-├── app.py                ← Flask app (main entry point)
-├── encode.py             ← Face encoding generator
-├── encodings.pkl         ← Generated after running encode.py
-└── requirements.txt      ← Python dependencies
+│   └── css/style.css       # Main stylesheet
+├── dataset/                # Student photos (not committed)
+├── attendance/             # Attendance Excel files (not committed)
+├── marks/                  # Marks JSON files (not committed)
+└── student_files/          # Uploaded student documents (not committed)
 ```
 
 ---
 
-## 🌐 Web Dashboard Pages
+## 🛡 Security Features
 
-| Page | URL | Description |
-|------|-----|-------------|
-| Dashboard | `/` | Stats, trend chart, student summary |
-| Live Detection | `/live` | Real-time webcam face recognition |
-| Records | `/attendance` | View, filter, search attendance |
-| Download | `/download` | Download today's Excel file |
-| Reload | POST `/reload_encodings` | Reload after adding new students |
-
----
-
-## 🔧 Configuration (in app.py)
-
-```python
-CONFIDENCE_THRESHOLD = 0.55   # Lower = stricter matching
-                               # 0.4 (strict) to 0.6 (lenient)
-```
+- **Rate Limiting** — 120 req/min per IP
+- **Bot Detection** — Blocks sqlmap, nikto, nmap, Hydra, BurpSuite, etc.
+- **Path Scan Detection** — Blocks access to `/wp-admin`, `/.env`, `/etc/passwd`, etc.
+- **IP Auto-Blocking** — Attackers are automatically blocked
+- **Security Headers** — X-Frame-Options, CSP, X-XSS-Protection, etc.
+- **PECA 2016 Firewall Page** — Legal warning shown to attackers
 
 ---
 
-## 📊 Attendance Excel Format
+## 📊 Marks Structure (per student, per class)
 
-Each file: `attendance/attendance_YYYY-MM-DD.xlsx`
-
-| Name | Date | Time | Status |
-|------|------|------|--------|
-| Ali Khan | 2025-01-20 | 09:14:33 | Present |
-
----
-
-## 🛠️ Troubleshooting
-
-| Problem | Fix |
-|---------|-----|
-| `No module named face_recognition` | Install dlib first (see Step 1) |
-| Camera not opening | Check if another app is using webcam |
-| Face not recognized | Retake photos in better lighting |
-| `encodings.pkl not found` | Run `python encode.py` first |
-| Low FPS | Reduce camera resolution or use smaller frame |
+| Component | Max Marks | Count |
+|-----------|-----------|-------|
+| Assignments (A1, A2) | 10 each | Before Mid |
+| Quizzes (Q1, Q2) | 10 each | Before Mid |
+| **Mid Exam** | **30** | Once |
+| Assignments (A3, A4) | 10 each | After Mid |
+| Quizzes (Q3, Q4) | 10 each | After Mid |
+| **Final Exam** | **50** | Once |
+| **Total** | **160** | — |
 
 ---
 
-## 🚀 Future Improvements
+## 👨‍💻 Developer
 
-- [ ] SMS alerts for absent students
-- [ ] Anti-spoofing (liveness detection)
-- [ ] Mobile app (Flutter/React Native)
-- [ ] Multi-camera support
-- [ ] Cloud deployment (AWS/GCP)
-- [ ] Email reports to teachers
+**Muhammad Asif** — CUI Sahuwal Campus  
+📧 asifhavelilakha@gmail.com
 
 ---
 
-## 📝 Requirements PDF
-
-Open `requirements.pdf` for the full project specification document.
-
----
-
-*Built with ❤️ | Smart Attendance System — AI/ML Final Project*
+*Built with ❤️ using Flask, OpenCV, face_recognition, Chart.js*

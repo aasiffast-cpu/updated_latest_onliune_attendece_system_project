@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Student Portal — {{ ci.course }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ─── Stat cards ─── */
+.stat-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:22px; }
+@media(max-width:900px){ .stat-grid{ grid-template-columns:repeat(2,1fr); } }
+.stat-card {
+  background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08);
+  border-radius:14px; padding:16px 18px; display:flex; flex-direction:column; gap:4px;
+  transition:transform .15s, box-shadow .15s;
+}
+.stat-card:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,0,0,.3); }
+.stat-icon  { font-size:22px; margin-bottom:4px; }
+.stat-num   { font-size:26px; font-weight:800; }
+.stat-label { font-size:11px; color:#64748b; font-weight:500; }
+.sc-blue  { border-left:3px solid #6366f1; }
+.sc-green { border-left:3px solid #10b981; }
+.sc-yellow{ border-left:3px solid #fbbf24; }
+.sc-red   { border-left:3px solid #f87171; }
+
+/* ─── Charts row ─── */
+.charts-grid { display:grid; grid-template-columns:2fr 1fr; gap:16px; margin-bottom:22px; }
+@media(max-width:800px){ .charts-grid{ grid-template-columns:1fr; } }
+.chart-card {
+  background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.07);
+  border-radius:14px; padding:18px 20px;
+}
+.chart-title { font-size:13px; font-weight:700; color:#e2e8f0; margin-bottom:14px; display:flex; align-items:center; gap:6px; }
+.chart-sub   { font-size:11px; color:#64748b; }
+
+/* ─── Student table ─── */
+.portal-table { width:100%; border-collapse:collapse; font-size:12.5px; }
+.portal-table th {
+  padding:10px 12px; text-align:left; font-size:11px; font-weight:600;
+  color:#64748b; text-transform:uppercase; letter-spacing:.06em;
+  border-bottom:1px solid rgba(255,255,255,.07); background:rgba(255,255,255,.02);
+}
+.portal-table th.center { text-align:center; }
+.portal-table td { padding:10px 12px; border-bottom:1px solid rgba(255,255,255,.04); vertical-align:middle; }
+.portal-table tbody tr { cursor:pointer; transition:background .12s; }
+.portal-table tbody tr:hover td { background:rgba(99,102,241,.1); }
+
+.stu-name { font-weight:600; color:#e2e8f0; font-size:13px; }
+.stu-reg  { font-size:11px; color:#64748b; font-family:monospace; }
+.avatar {
+  width:32px; height:32px; border-radius:50%;
+  background:linear-gradient(135deg,#6366f1,#8b5cf6);
+  display:inline-flex; align-items:center; justify-content:center;
+  font-size:13px; font-weight:700; color:#fff; flex-shrink:0; margin-right:10px;
+}
+.mark-badge {
+  display:inline-block; min-width:32px; padding:2px 6px;
+  border-radius:6px; text-align:center; font-size:12px; font-weight:600;
+}
+.mb-fill { background:rgba(99,102,241,.15); color:#a5b4fc; }
+.mb-empty{ color:#475569; }
+
+/* Total progress bar */
+.total-wrap { display:flex; align-items:center; gap:8px; }
+.total-bar  { flex:1; height:6px; background:rgba(255,255,255,.08); border-radius:4px; min-width:60px; }
+.total-fill { height:100%; border-radius:4px; transition:width .4s; }
+.total-num  { font-size:12px; font-weight:700; min-width:36px; text-align:right; }
+.t-high { color:#34d399; }
+.t-mid  { color:#fbbf24; }
+.t-low  { color:#f87171; }
+
+/* Att pill */
+.att-pill {
+  display:inline-flex; align-items:center; gap:4px; padding:3px 8px;
+  border-radius:20px; font-size:11px; font-weight:600;
+}
+.att-good   { background:#064e3b33; color:#34d399; border:1px solid #10b98166; }
+.att-risk   { background:#78350f33; color:#fbbf24; border:1px solid #f59e0b66; }
+.att-danger { background:#450a0a33; color:#f87171; border:1px solid #ef444466; }
+
+/* ─── Modal overlay ─── */
+.modal-overlay {
+  display:none; position:fixed; inset:0;
+  background:rgba(0,0,0,.75); backdrop-filter:blur(6px);
+  z-index:1000; align-items:center; justify-content:center;
+}
+.modal-overlay.open { display:flex; }
+.modal-box {
+  background:#0f172a; border:1px solid rgba(99,102,241,.25);
+  border-radius:20px; width:92%; max-width:800px; max-height:94vh;
+  overflow-y:auto; box-shadow:0 30px 90px rgba(0,0,0,.7);
+  animation:popUp .22s ease;
+}
+@keyframes popUp { from{transform:scale(.93);opacity:0} to{transform:scale(1);opacity:1} }
+
+.mhdr {
+  padding:20px 24px 16px;
+  background:linear-gradient(135deg,#1e3a5f 0%,#4c1d95 100%);
+  border-radius:20px 20px 0 0;
+  display:flex; align-items:flex-start; justify-content:space-between;
+}
+.mhdr-left { display:flex; align-items:center; gap:14px; }
+.mhdr-avatar {
+  width:48px; height:48px; border-radius:14px;
+  background:rgba(255,255,255,.15); display:flex; align-items:center; justify-content:center;
+  font-size:22px; font-weight:800; color:#fff; flex-shrink:0;
+}
+.mhdr-name { font-size:17px; font-weight:700; color:#fff; }
+.mhdr-sub  { font-size:12px; color:#93c5fd; margin-top:2px; }
+.mclose {
+  background:rgba(255,255,255,.1); border:none; color:#fff;
+  width:32px; height:32px; border-radius:50%; font-size:16px;
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+  flex-shrink:0; transition:background .15s;
+}
+.mclose:hover { background:rgba(239,68,68,.5); }
+
+.mbody { padding:22px 24px; }
+.msec  { margin-bottom:20px; }
+.msec-title {
+  font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.08em;
+  padding-bottom:8px; border-bottom:1px solid rgba(255,255,255,.07); margin-bottom:12px;
+}
+.msec-blue   { color:#60a5fa; }
+.msec-green  { color:#34d399; }
+.msec-purple { color:#a78bfa; }
+.msec-yellow { color:#fbbf24; }
+.msec-pink   { color:#f472b6; }
+
+/* Marks form grid */
+.mform-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:12px; }
+.mfield { display:flex; flex-direction:column; gap:5px; }
+.mfield label { font-size:11px; color:#94a3b8; font-weight:500; }
+.mfield input {
+  background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1);
+  color:#e2e8f0; border-radius:9px; padding:9px 10px; font-size:14px;
+  font-family:inherit; text-align:center; transition:all .15s;
+  -moz-appearance:textfield;
+}
+.mfield input::-webkit-outer-spin-button,
+.mfield input::-webkit-inner-spin-button { -webkit-appearance:none; }
+.mfield input:focus {
+  outline:none; border-color:#6366f1;
+  background:rgba(99,102,241,.15); box-shadow:0 0 0 3px rgba(99,102,241,.2);
+}
+.mfield span { font-size:10px; color:#475569; text-align:center; }
+
+/* Attendance summary in modal */
+.matt-cards { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:10px; }
+.matt-c {
+  background:rgba(14,116,144,.12); border:1px solid rgba(56,189,248,.15);
+  border-radius:10px; padding:10px; text-align:center;
+}
+.matt-num { font-size:20px; font-weight:800; color:#38bdf8; }
+.matt-lbl { font-size:10px; color:#64748b; }
+.matt-prog { height:7px; background:rgba(255,255,255,.08); border-radius:5px; }
+.matt-fill { height:100%; border-radius:5px; transition:width .5s; }
+
+/* Grand total display */
+.gtotal {
+  display:flex; align-items:center; justify-content:space-between;
+  background:rgba(99,102,241,.08); border:1px solid rgba(99,102,241,.2);
+  border-radius:10px; padding:12px 16px; margin-top:4px;
+}
+.gtotal-label { font-size:12px; color:#94a3b8; font-weight:500; }
+.gtotal-val   { font-size:24px; font-weight:800; }
+
+/* File area */
+.upload-zone {
+  border:2px dashed rgba(244,114,182,.3); border-radius:10px; padding:14px;
+  text-align:center; cursor:pointer; transition:all .2s;
+}
+.upload-zone:hover { border-color:#f472b6; background:rgba(244,114,182,.05); }
+.upload-zone input { display:none; }
+.upload-label { color:#f472b6; font-size:13px; }
+.file-row {
+  display:flex; align-items:center; justify-content:space-between;
+  background:rgba(255,255,255,.04); border-radius:8px; padding:7px 12px;
+  margin-top:7px; font-size:12px;
+}
+.fbtn {
+  border:1px solid; border-radius:6px; padding:3px 8px;
+  font-size:11px; cursor:pointer; background:none; font-family:inherit; transition:all .12s;
+}
+.fbtn-dl  { color:#34d399; border-color:#34d399; }
+.fbtn-dl:hover { background:#064e3b; }
+.fbtn-del { color:#f87171; border-color:#f87171; margin-left:5px; }
+.fbtn-del:hover { background:#450a0a; }
+
+/* Footer */
+.mfooter {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 24px 20px; border-top:1px solid rgba(255,255,255,.06);
+  gap:10px; flex-wrap:wrap;
+}
+.btn-outline {
+  background:rgba(255,255,255,.05); color:#94a3b8;
+  border:1px solid rgba(255,255,255,.12); padding:9px 18px;
+  border-radius:10px; font-size:13px; font-weight:600; cursor:pointer;
+  font-family:inherit; transition:all .15s; text-decoration:none;
+  display:inline-flex; align-items:center; gap:6px;
+}
+.btn-outline:hover { background:rgba(255,255,255,.1); }
+.btn-primary-modal {
+  background:linear-gradient(135deg,#6366f1,#8b5cf6); color:#fff; border:none;
+  padding:9px 22px; border-radius:10px; font-size:13px; font-weight:700;
+  cursor:pointer; font-family:inherit; transition:all .15s;
+  display:inline-flex; align-items:center; gap:6px;
+}
+.btn-primary-modal:hover { transform:translateY(-1px); box-shadow:0 4px 14px rgba(99,102,241,.4); }
+
+/* Export btn */
+.btn-exp {
+  background:linear-gradient(135deg,#065f46,#059669); color:#fff; border:none;
+  padding:9px 18px; border-radius:10px; font-size:13px; font-weight:600;
+  cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:7px;
+  transition:transform .15s;
+}
+.btn-exp:hover { transform:translateY(-1px); }
+
+/* Toast */
+#toast {
+  position:fixed; bottom:22px; right:22px; padding:10px 20px;
+  border-radius:10px; font-size:13px; font-weight:600; color:#fff;
+  opacity:0; transform:translateY(8px); transition:all .25s;
+  z-index:9999; pointer-events:none;
+}
+#toast.show { opacity:1; transform:translateY(0); }
+
+/* Section divider in table */
+.td-sep { border-left:2px solid rgba(99,102,241,.2) !important; }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">👁</div>
+    <span class="brand-name">FaceAttend</span>
+  </div>
+  <ul class="nav-links">
+    <li><a href="/"            class="nav-link"><span class="nav-icon">⚡</span>Dashboard</a></li>
+    <li><a href="/live"        class="nav-link"><span class="nav-icon">🎥</span>Live Detection</a></li>
+    <li><a href="/students"    class="nav-link"><span class="nav-icon">👥</span>Students</a></li>
+    <li><a href="/match_photo" class="nav-link"><span class="nav-icon">📸</span>Match Photo</a></li>
+    <li><a href="/attendance"  class="nav-link"><span class="nav-icon">📋</span>Records</a></li>
+    <li><a href="/portal"      class="nav-link active"><span class="nav-icon">🎓</span>Student Portal</a></li>
+    <li><a href="/security"     class="nav-link"><span class="nav-icon">🔒</span>Security</a></li>
+    <li><a href="/admin/login"  class="nav-link"><span class="nav-icon">🛡</span>Admin Panel</a></li>
+    <li><a href="/download"    class="nav-link"><span class="nav-icon">📥</span>Download</a></li>
+  </ul>
+  <div class="sidebar-footer">
+    <form action="/reload_encodings" method="POST">
+      <button type="submit" class="reload-btn">🔄 Reload Faces</button>
+    </form>
+    <a href="/change_class" class="reload-btn" style="display:block;text-align:center;margin-top:8px;text-decoration:none;color:inherit;">🔀 Change Class</a>
+  </div>
+</nav>
+
+<main class="main-content">
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <h1 class="page-title">🎓 Student Portal</h1>
+      <span class="page-sub">{{ ci.course }} · {{ ci.class }} · {{ ci.teacher }}</span>
+    </div>
+    <div class="topbar-right">
+      <a href="/portal/export" class="btn-exp">📊 Export Excel</a>
+    </div>
+  </header>
+
+  <!-- Flash -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="alert alert-{{ cat }}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <!-- ── Stat Cards ── -->
+  <div class="stat-grid">
+    <div class="stat-card sc-blue">
+      <span class="stat-icon">👥</span>
+      <span class="stat-num" style="color:#818cf8;">{{ total_students }}</span>
+      <span class="stat-label">Total Students</span>
+    </div>
+    <div class="stat-card sc-green">
+      <span class="stat-icon">✅</span>
+      <span class="stat-num" style="color:#34d399;">{{ att_good }}</span>
+      <span class="stat-label">Good Attendance ≥75%</span>
+    </div>
+    <div class="stat-card sc-yellow">
+      <span class="stat-icon">⚠️</span>
+      <span class="stat-num" style="color:#fbbf24;">{{ att_risk }}</span>
+      <span class="stat-label">At Risk 50–74%</span>
+    </div>
+    <div class="stat-card sc-red">
+      <span class="stat-icon">❌</span>
+      <span class="stat-num" style="color:#f87171;">{{ att_low }}</span>
+      <span class="stat-label">Low Attendance &lt;50%</span>
+    </div>
+  </div>
+
+  <!-- ── Charts ── -->
+  <div class="charts-grid">
+    <!-- Bar: component averages -->
+    <div class="chart-card">
+      <div class="chart-title">📊 Class Average per Component <span class="chart-sub">(marks entered so far)</span></div>
+      <canvas id="compChart" height="130"></canvas>
+    </div>
+    <!-- Doughnut: attendance distribution -->
+    <div class="chart-card">
+      <div class="chart-title">🎯 Attendance Distribution</div>
+      <canvas id="attChart" height="130"></canvas>
+    </div>
+  </div>
+
+  <!-- ── Student Table ── -->
+  <div class="table-card" style="padding:0 0 4px;">
+    <div style="padding:14px 18px 10px; border-bottom:1px solid rgba(255,255,255,.06); display:flex; align-items:center; justify-content:space-between;">
+      <span style="font-size:13px; font-weight:700; color:#e2e8f0;">📋 All Students  <span style="color:#64748b; font-size:12px; font-weight:400;">— click any row to edit marks</span></span>
+      <span style="font-size:11px; color:#64748b;">{{ total_days }} class day(s) recorded</span>
+    </div>
+
+    {% if students %}
+    <div style="overflow-x:auto;">
+    <table class="portal-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Student</th>
+          <th class="center td-sep">A1</th>
+          <th class="center">A2</th>
+          <th class="center">Q1</th>
+          <th class="center">Q2</th>
+          <th class="center td-sep" style="color:#a78bfa;">MID</th>
+          <th class="center td-sep">A3</th>
+          <th class="center">A4</th>
+          <th class="center">Q3</th>
+          <th class="center">Q4</th>
+          <th class="center td-sep" style="color:#fbbf24;">FINAL</th>
+          <th class="center td-sep">Att%</th>
+          <th style="min-width:130px;">Total /160</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        {% set t = s.total %}
+        <tr onclick="openModal('{{ s.reg }}')" title="Click to edit {{ s.name }}">
+          <td style="color:#475569;font-size:11px;">{{ loop.index }}</td>
+          <td>
+            <div style="display:flex;align-items:center;">
+              <span class="avatar">{{ s.name[0].upper() if s.name else '?' }}</span>
+              <div>
+                <div class="stu-name">{{ s.name }}</div>
+                <div class="stu-reg">{{ s.reg }}</div>
+              </div>
+            </div>
+          </td>
+          {% for f in ['assign1','assign2','quiz1','quiz2'] %}
+          <td class="center {% if loop.first %}td-sep{% endif %}">
+            {% if s[f] %}
+              <span class="mark-badge mb-fill">{{ s[f] }}</span>
+            {% else %}
+              <span class="mark-badge mb-empty">–</span>
+            {% endif %}
+          </td>
+          {% endfor %}
+          <td class="center td-sep">
+            {% if s.mid %}
+              <span class="mark-badge" style="background:rgba(124,58,237,.15);color:#c4b5fd;">{{ s.mid }}</span>
+            {% else %}
+              <span class="mark-badge mb-empty">–</span>
+            {% endif %}
+          </td>
+          {% for f in ['assign3','assign4','quiz3','quiz4'] %}
+          <td class="center {% if loop.first %}td-sep{% endif %}">
+            {% if s[f] %}
+              <span class="mark-badge mb-fill">{{ s[f] }}</span>
+            {% else %}
+              <span class="mark-badge mb-empty">–</span>
+            {% endif %}
+          </td>
+          {% endfor %}
+          <td class="center td-sep">
+            {% if s.final %}
+              <span class="mark-badge" style="background:rgba(217,119,6,.15);color:#fcd34d;">{{ s.final }}</span>
+            {% else %}
+              <span class="mark-badge mb-empty">–</span>
+            {% endif %}
+          </td>
+          <td class="center td-sep">
+            {% set ap = s.att_pct %}
+            <span class="att-pill {% if ap >= 75 %}att-good{% elif ap >= 50 %}att-risk{% else %}att-danger{% endif %}">
+              {{ ap }}%
+            </span>
+          </td>
+          <td>
+            <div class="total-wrap">
+              <div class="total-bar">
+                <div class="total-fill" style="width:{{ [t/160*100,100]|min }}%; background:{% if t>=112 %}#10b981{% elif t>=80 %}#fbbf24{% else %}#6366f1{% endif %};"></div>
+              </div>
+              <span class="total-num {% if t>=112 %}t-high{% elif t>=80 %}t-mid{% else %}t-low{% endif %}">
+                {% if t > 0 %}{{ t }}{% else %}–{% endif %}
+              </span>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding:40px;text-align:center;">
+      <p style="color:#64748b;">No students yet. Add them from the <a href="/students">Students</a> page.</p>
+    </div>
+    {% endif %}
+  </div>
+
+</main>
+
+<!-- ═══════════════════ MODAL ═══════════════════ -->
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal-box">
+
+    <div class="mhdr">
+      <div class="mhdr-left">
+        <div class="mhdr-avatar" id="m-avatar">?</div>
+        <div>
+          <div class="mhdr-name" id="m-name">Loading…</div>
+          <div class="mhdr-sub"  id="m-sub">…</div>
+        </div>
+      </div>
+      <button class="mclose" onclick="closeModal()">✕</button>
+    </div>
+
+    <div class="mbody">
+
+      <!-- ── CHARTS INSIDE MODAL ── -->
+      <div class="msec">
+        <div class="msec-title" style="color:#818cf8;">📈 Performance Overview</div>
+        <div style="display:grid;grid-template-columns:1fr 160px;gap:14px;align-items:center;">
+          <!-- Grouped bar: student vs class avg vs max -->
+          <div style="background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:12px;">
+            <div style="font-size:11px;color:#64748b;margin-bottom:8px;">Marks per Component — Student vs Class Avg</div>
+            <canvas id="m-bar-chart" height="140"></canvas>
+          </div>
+          <!-- Attendance doughnut -->
+          <div style="background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:12px;text-align:center;">
+            <div style="font-size:11px;color:#64748b;margin-bottom:6px;">Attendance</div>
+            <canvas id="m-att-chart" height="110"></canvas>
+            <div style="font-size:16px;font-weight:800;margin-top:6px;" id="m-att-chart-pct">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Attendance -->
+      <div class="msec">
+        <div class="msec-title msec-blue">📊 Attendance Detail</div>
+        <div class="matt-cards">
+          <div class="matt-c"><div class="matt-num" id="m-days">–</div><div class="matt-lbl">Days Present</div></div>
+          <div class="matt-c"><div class="matt-num" id="m-total-days">–</div><div class="matt-lbl">Total Days</div></div>
+          <div class="matt-c"><div class="matt-num" id="m-att-pct">–</div><div class="matt-lbl">Attendance %</div></div>
+        </div>
+        <div class="matt-prog"><div class="matt-fill" id="m-att-bar"></div></div>
+      </div>
+
+      <!-- Before Mid -->
+      <div class="msec">
+        <div class="msec-title msec-green">🟢 Before Mid — Assignments & Quizzes</div>
+        <div class="mform-grid">
+          <div class="mfield"><label>Assignment 1</label><input type="number" id="m-assign1" min="0" max="10" placeholder="–"/><span>Max 10</span></div>
+          <div class="mfield"><label>Assignment 2</label><input type="number" id="m-assign2" min="0" max="10" placeholder="–"/><span>Max 10</span></div>
+          <div class="mfield"><label>Quiz 1</label><input type="number" id="m-quiz1" min="0" max="10" placeholder="–"/><span>Max 10</span></div>
+          <div class="mfield"><label>Quiz 2</label><input type="number" id="m-quiz2" min="0" max="10" placeholder="–"/><span>Max 10</span></div>
+        </div>
+      </div>
+
+      <!-- Mid -->
+      <div class="msec">
+        <div class="msec-title msec-purple">🟣 Mid Exam</div>
+        <div class="mform-grid" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr));">
+          <div class="mfield"><label>Mid Marks</label><input type="number" id="m-mid" min="0" max="30" placeholder="–"/><span>Max 30</span></div>
+        </div>
+      </div>
+
+      <!-- After Mid -->
+      <div class="msec">
+        <div class="msec-title msec-green">🟢 After Mid — Assignments & Quizzes</div>
+        <div class="mform-grid">
+          <div class="mfield"><label>Assignment 3</label><input type="number" id="m-assign3" min="0" max="10" placeholder="–"/><span>Max 10</span></div>
+          <div class="mfield"><label>Assignment 4</label><input type="number" id="m-assign4" min="0" max="10" placeholder="–"/><span>Max 10</span></div>
+          <div class="mfield"><label>Quiz 3</label><input type="number" id="m-quiz3" min="0" max="10" placeholder="–"/><span>Max 10</span></div>
+          <div class="mfield"><label>Quiz 4</label><input type="number" id="m-quiz4" min="0" max="10" placeholder="–"/><span>Max 10</span></div>
+        </div>
+      </div>
+
+      <!-- Final + Grand Total -->
+      <div class="msec">
+        <div class="msec-title msec-yellow">🟡 Final Exam</div>
+        <div class="mform-grid" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr));">
+          <div class="mfield"><label>Final Marks</label><input type="number" id="m-final" min="0" max="50" placeholder="–"/><span>Max 50</span></div>
+        </div>
+        <div class="gtotal" style="margin-top:12px;">
+          <span class="gtotal-label">Grand Total (out of 160)</span>
+          <span class="gtotal-val t-low" id="m-grand">—</span>
+        </div>
+      </div>
+
+      <!-- Files -->
+      <div class="msec">
+        <div class="msec-title msec-pink">🩷 Files / Documents</div>
+        <div class="upload-zone" onclick="document.getElementById('file-inp').click()">
+          <input type="file" id="file-inp" onchange="uploadFile(this)"/>
+          <div class="upload-label">📎 Click to upload a file for this student</div>
+          <div style="font-size:11px;color:#64748b;margin-top:3px;">PDF, Word, images, etc.</div>
+        </div>
+        <div id="file-list"></div>
+      </div>
+
+    </div>
+
+    <div class="mfooter">
+      <button class="btn-outline" onclick="closeModal()">✕ Cancel</button>
+      <a class="btn-outline" id="btn-report" href="#" target="_blank">📄 Download Report</a>
+      <button class="btn-primary-modal" onclick="submitMarks()">💾 Save & Submit</button>
+    </div>
+
+  </div>
+</div>
+
+<div id="toast">✅ Saved</div>
+
+<script>
+// ── Chart data from Flask ───────────────────────────────────────
+const compLabels = {{ comp_labels | tojson }};
+const compAvgs   = {{ comp_avgs   | tojson }};
+const compMaxes  = {{ comp_maxes  | tojson }};
+const attGood    = {{ att_good }};
+const attRisk    = {{ att_risk }};
+const attLow     = {{ att_low }};
+
+// ── Component bar chart ─────────────────────────────────────────
+const COLORS = [
+  '#10b981','#10b981','#60a5fa','#60a5fa','#a78bfa',
+  '#34d399','#34d399','#60a5fa','#60a5fa','#fbbf24'
+];
+new Chart(document.getElementById('compChart'), {
+  type: 'bar',
+  data: {
+    labels: compLabels,
+    datasets: [{
+      label: 'Class Average',
+      data: compAvgs,
+      backgroundColor: COLORS.map(c => c + '99'),
+      borderColor: COLORS,
+      borderWidth: 2,
+      borderRadius: 6,
+    },{
+      label: 'Max Marks',
+      data: compMaxes,
+      backgroundColor: 'rgba(255,255,255,.04)',
+      borderColor: 'rgba(255,255,255,.12)',
+      borderWidth: 1,
+      borderRadius: 6,
+      type: 'bar',
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { labels: { color:'#94a3b8', font:{size:11} } },
+      tooltip: { backgroundColor:'#1e293b', titleColor:'#e2e8f0', bodyColor:'#94a3b8' }
+    },
+    scales: {
+      x: { ticks:{color:'#64748b'}, grid:{color:'rgba(255,255,255,.04)'} },
+      y: { ticks:{color:'#64748b'}, grid:{color:'rgba(255,255,255,.04)'}, beginAtZero:true }
+    }
+  }
+});
+
+// ── Attendance doughnut ─────────────────────────────────────────
+new Chart(document.getElementById('attChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Good ≥75%', 'At Risk 50–74%', 'Low <50%'],
+    datasets:[{
+      data: [attGood, attRisk, attLow],
+      backgroundColor: ['#10b981cc','#f59e0bcc','#ef4444cc'],
+      borderColor: ['#10b981','#f59e0b','#ef4444'],
+      borderWidth: 2,
+    }]
+  },
+  options: {
+    responsive: true,
+    cutout: '68%',
+    plugins: {
+      legend: { position:'bottom', labels:{ color:'#94a3b8', padding:14, font:{size:11} } },
+      tooltip: { backgroundColor:'#1e293b', titleColor:'#e2e8f0', bodyColor:'#94a3b8' }
+    }
+  }
+});
+
+// ── Modal charts (destroyed & recreated each open) ─────────────
+const FIELDS = ['assign1','assign2','quiz1','quiz2','mid','assign3','assign4','quiz3','quiz4','final'];
+let currentReg = null;
+let toastTimer  = null;
+let mBarChart = null;
+let mAttChart = null;
+
+function drawModalCharts(d) {
+  const C = d.chart;
+  const COMP_COLORS = [
+    '#10b981','#10b981','#60a5fa','#60a5fa','#a78bfa',
+    '#34d399','#34d399','#60a5fa','#60a5fa','#fbbf24'
+  ];
+
+  // Destroy old charts
+  if (mBarChart) { mBarChart.destroy(); mBarChart = null; }
+  if (mAttChart) { mAttChart.destroy(); mAttChart = null; }
+
+  // Grouped bar chart
+  mBarChart = new Chart(document.getElementById('m-bar-chart'), {
+    type: 'bar',
+    data: {
+      labels: C.labels,
+      datasets: [
+        {
+          label: 'Student',
+          data: C.student,
+          backgroundColor: COMP_COLORS.map(c => c + 'cc'),
+          borderColor: COMP_COLORS,
+          borderWidth: 2,
+          borderRadius: 5,
+        },
+        {
+          label: 'Class Avg',
+          data: C.class_avg,
+          backgroundColor: 'rgba(255,255,255,.08)',
+          borderColor: 'rgba(255,255,255,.3)',
+          borderWidth: 1,
+          borderRadius: 5,
+          borderDash: [4,4],
+        },
+        {
+          label: 'Max',
+          data: C.maxes,
+          backgroundColor: 'rgba(255,255,255,.03)',
+          borderColor: 'rgba(255,255,255,.1)',
+          borderWidth: 1,
+          borderRadius: 5,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { labels:{ color:'#94a3b8', font:{size:10}, boxWidth:10 } },
+        tooltip: { backgroundColor:'#1e293b', titleColor:'#e2e8f0', bodyColor:'#94a3b8' }
+      },
+      scales: {
+        x: { ticks:{color:'#64748b',font:{size:10}}, grid:{color:'rgba(255,255,255,.03)'} },
+        y: { ticks:{color:'#64748b',font:{size:10}}, grid:{color:'rgba(255,255,255,.03)'}, beginAtZero:true }
+      }
+    }
+  });
+
+  // Attendance doughnut
+  const ap = d.att_pct;
+  const attColor = ap >= 75 ? '#10b981' : ap >= 50 ? '#f59e0b' : '#ef4444';
+  document.getElementById('m-att-chart-pct').textContent = ap + '%';
+  document.getElementById('m-att-chart-pct').style.color = attColor;
+  mAttChart = new Chart(document.getElementById('m-att-chart'), {
+    type: 'doughnut',
+    data: {
+      datasets:[{
+        data: [ap, 100 - ap],
+        backgroundColor: [attColor + 'cc', 'rgba(255,255,255,.06)'],
+        borderColor: [attColor, 'rgba(255,255,255,.06)'],
+        borderWidth: 2,
+      }]
+    },
+    options: {
+      cutout: '72%',
+      plugins: { legend:{ display:false }, tooltip:{ enabled:false } },
+      animation: { animateRotate:true, duration:600 }
+    }
+  });
+}
+
+function openModal(reg) {
+  currentReg = reg;
+  document.getElementById('modal').classList.add('open');
+  document.getElementById('m-name').textContent  = 'Loading…';
+  document.getElementById('m-sub').textContent   = reg;
+  document.getElementById('btn-report').href     = `/portal/student/${reg}/report`;
+  FIELDS.forEach(f => { const el = document.getElementById('m-'+f); if(el) el.value = ''; });
+  calcGrand();
+
+  fetch(`/portal/student/${reg}`)
+    .then(r => r.json())
+    .then(d => {
+      document.getElementById('m-avatar').textContent = d.name ? d.name[0].toUpperCase() : '?';
+      document.getElementById('m-name').textContent   = d.name;
+      document.getElementById('m-sub').textContent    = reg + ' · {{ ci.course }} ({{ ci.subject_code }})';
+
+      const ap = d.att_pct;
+      document.getElementById('m-days').textContent       = d.att_days;
+      document.getElementById('m-total-days').textContent = d.total_days;
+      document.getElementById('m-att-pct').textContent    = ap + '%';
+      const bar = document.getElementById('m-att-bar');
+      bar.style.width      = ap + '%';
+      bar.style.background = ap>=75 ? '#10b981' : ap>=50 ? '#f59e0b' : '#ef4444';
+
+      FIELDS.forEach(f => {
+        const el = document.getElementById('m-'+f);
+        if(el) el.value = d.marks[f] || '';
+      });
+      calcGrand();
+      renderFiles(d.files, reg);
+
+      // Draw charts with fresh data
+      drawModalCharts(d);
+    });
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  currentReg = null;
+}
+
+function calcGrand() {
+  let total = 0;
+  FIELDS.forEach(f => {
+    const el = document.getElementById('m-'+f);
+    if(el && el.value !== '') total += parseFloat(el.value) || 0;
+  });
+  const el = document.getElementById('m-grand');
+  el.textContent = total > 0 ? total.toFixed(1) : '—';
+  el.className   = 'gtotal-val ' + (total>=112 ? 't-high' : total>=80 ? 't-mid' : 't-low');
+}
+document.querySelectorAll('.mfield input').forEach(i => i.addEventListener('input', calcGrand));
+
+function submitMarks() {
+  if (!currentReg) return;
+  const promises = FIELDS.map(f => {
+    const el = document.getElementById('m-'+f);
+    return fetch('/portal/save', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ reg: currentReg, field: f, value: el ? (el.value || '') : '' })
+    });
+  });
+  Promise.all(promises).then(() => {
+    showToast('✅ Marks saved for ' + currentReg);
+    closeModal();
+    setTimeout(() => location.reload(), 1200);
+  }).catch(() => showToast('❌ Error saving', '#ef4444'));
+}
+
+function uploadFile(input) {
+  if (!currentReg || !input.files[0]) return;
+  const fd = new FormData();
+  fd.append('file', input.files[0]);
+  fetch(`/portal/student/${currentReg}/upload`, { method:'POST', body:fd })
+    .then(r => r.json()).then(d => {
+      if(d.ok) {
+        showToast('📎 Uploaded: ' + d.filename);
+        refreshFiles();
+      }
+      input.value = '';
+    });
+}
+
+function refreshFiles() {
+  if (!currentReg) return;
+  fetch(`/portal/student/${currentReg}/files`).then(r=>r.json()).then(d=>renderFiles(d.files, currentReg));
+}
+
+function renderFiles(files, reg) {
+  const el = document.getElementById('file-list');
+  if (!files || !files.length) {
+    el.innerHTML = '<p style="color:#475569;font-size:12px;text-align:center;margin-top:10px;">No files yet.</p>';
+    return;
+  }
+  el.innerHTML = files.map(f => `
+    <div class="file-row">
+      <span style="color:#e2e8f0;">📄 ${f}</span>
+      <span>
+        <a class="fbtn fbtn-dl" href="/portal/student/${reg}/download/${encodeURIComponent(f)}" download>⬇ Download</a>
+        <button class="fbtn fbtn-del" onclick="deleteFile('${reg}','${f}')">🗑</button>
+      </span>
+    </div>`).join('');
+}
+
+function deleteFile(reg, fname) {
+  if(!confirm('Delete ' + fname + '?')) return;
+  fetch(`/portal/student/${reg}/delete/${encodeURIComponent(fname)}`, {method:'POST'})
+    .then(() => { showToast('🗑 Deleted'); refreshFiles(); });
+}
+
+function showToast(msg, col) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.background = col || '#10b981';
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeModal(); });
+</script>
+</body>
+</html>

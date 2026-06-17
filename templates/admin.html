@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Admin Dashboard — CUI Sahuwal</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ─── Admin overrides ─── */
+.admin-topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(15,23,42,.95);border-bottom:1px solid rgba(99,102,241,.15);
+  padding:0 24px;height:58px;position:sticky;top:0;z-index:100;
+}
+.admin-brand{display:flex;align-items:center;gap:12px;}
+.admin-brand-icon{
+  width:36px;height:36px;border-radius:10px;
+  background:linear-gradient(135deg,#6366f1,#8b5cf6);
+  display:flex;align-items:center;justify-content:center;font-size:16px;
+}
+.admin-brand-name{font-size:15px;font-weight:800;color:#e2e8f0;}
+.admin-brand-sub{font-size:10px;color:#64748b;letter-spacing:.06em;}
+.admin-topbar-right{display:flex;align-items:center;gap:14px;}
+
+/* Notification bell */
+.notif-btn{
+  position:relative;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+  color:#e2e8f0;border-radius:10px;padding:7px 12px;cursor:pointer;font-size:16px;
+  transition:all .15s;
+}
+.notif-btn:hover{background:rgba(99,102,241,.2);}
+.notif-badge{
+  position:absolute;top:-6px;right:-6px;
+  background:#ef4444;color:#fff;border-radius:50%;
+  width:18px;height:18px;font-size:10px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;
+  animation:pulse 1.5s infinite;
+}
+@keyframes pulse{0%,100%{transform:scale(1);}50%{transform:scale(1.2);}}
+.notif-badge.hidden{display:none;}
+
+.admin-user{font-size:12px;color:#64748b;}
+.btn-logout{
+  background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);
+  color:#f87171;border-radius:9px;padding:6px 14px;font-size:12px;
+  font-weight:600;text-decoration:none;transition:all .15s;
+}
+.btn-logout:hover{background:rgba(239,68,68,.2);}
+
+/* Attack alert panel */
+.alert-panel{
+  display:none;position:fixed;top:68px;right:20px;
+  width:360px;background:#0f172a;border:1px solid rgba(239,68,68,.4);
+  border-radius:14px;z-index:999;box-shadow:0 20px 60px rgba(0,0,0,.6);
+  overflow:hidden;
+}
+.alert-panel.open{display:block;animation:slideDown .2s ease;}
+@keyframes slideDown{from{transform:translateY(-10px);opacity:0}to{transform:translateY(0);opacity:1}}
+.alert-panel-hdr{
+  padding:12px 16px;background:rgba(239,68,68,.08);
+  border-bottom:1px solid rgba(239,68,68,.2);
+  font-size:13px;font-weight:700;color:#fca5a5;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.alert-close{background:none;border:none;color:#64748b;cursor:pointer;font-size:14px;}
+.alert-item{
+  padding:10px 16px;border-bottom:1px solid rgba(255,255,255,.04);
+  font-size:12px;font-family:'Share Tech Mono',monospace;
+}
+.alert-item:last-child{border:none;}
+.alert-ts{color:#475569;font-size:10px;}
+.alert-ev{font-weight:700;margin:2px 0;}
+.alert-ip{color:#fca5a5;}
+.alert-detail{color:#64748b;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.alert-empty{padding:20px;text-align:center;color:#475569;font-size:13px;}
+
+/* Layout */
+.admin-body{padding:22px 24px;}
+
+/* Stat row */
+.admin-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:22px;}
+@media(max-width:1100px){.admin-stats{grid-template-columns:repeat(3,1fr);}}
+.astat{
+  background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);
+  border-radius:14px;padding:16px 18px;
+}
+.astat-icon{font-size:24px;margin-bottom:6px;}
+.astat-num{font-size:26px;font-weight:800;}
+.astat-lbl{font-size:11px;color:#64748b;margin-top:2px;}
+.as-blue  {border-left:3px solid #6366f1;}.as-blue .astat-num{color:#818cf8;}
+.as-green {border-left:3px solid #10b981;}.as-green .astat-num{color:#34d399;}
+.as-yellow{border-left:3px solid #fbbf24;}.as-yellow .astat-num{color:#fbbf24;}
+.as-red   {border-left:3px solid #ef4444;}.as-red .astat-num{color:#f87171;}
+.as-purple{border-left:3px solid #a78bfa;}.as-purple .astat-num{color:#c4b5fd;}
+
+/* Section headings */
+.sec-hdr{
+  font-size:13px;font-weight:700;color:#e2e8f0;
+  margin-bottom:14px;display:flex;align-items:center;gap:8px;
+}
+.sec-hdr small{font-size:11px;color:#475569;font-weight:400;}
+
+/* Two column */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;}
+@media(max-width:900px){.two-col{grid-template-columns:1fr;}}
+.card-wrap{
+  background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.07);
+  border-radius:14px;overflow:hidden;
+}
+.card-wrap-hdr{
+  padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.06);
+  font-size:12px;font-weight:700;
+}
+
+/* Student table */
+.a-table{width:100%;border-collapse:collapse;font-size:12px;}
+.a-table th{
+  padding:9px 12px;font-size:10px;font-weight:600;color:#64748b;
+  text-transform:uppercase;letter-spacing:.05em;
+  border-bottom:1px solid rgba(255,255,255,.07);text-align:center;
+}
+.a-table th:first-child,.a-table th:nth-child(2){text-align:left;}
+.a-table td{padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.04);text-align:center;vertical-align:middle;}
+.a-table tr:hover td{background:rgba(99,102,241,.06);}
+.a-table td:first-child,.a-table td:nth-child(2){text-align:left;}
+.s-name{font-weight:600;color:#e2e8f0;font-size:12px;}
+.s-reg{font-size:10px;color:#64748b;font-family:'Share Tech Mono',monospace;}
+.mval{color:#a5b4fc;font-weight:600;}
+.mval-empty{color:#334155;}
+
+/* Progress mini */
+.mini-bar-wrap{display:flex;align-items:center;gap:6px;}
+.mini-bar{flex:1;height:5px;background:rgba(255,255,255,.08);border-radius:3px;min-width:40px;}
+.mini-fill{height:100%;border-radius:3px;}
+
+/* Event log table */
+.ev-table{width:100%;border-collapse:collapse;font-size:12px;}
+.ev-table td{padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.04);font-family:'Share Tech Mono',monospace;}
+.ev-table td:first-child{color:#475569;font-size:10px;min-width:140px;}
+.ev-table td:nth-child(3){color:#fca5a5;}
+.ev-table tr:hover td{background:rgba(239,68,68,.04);}
+.ev-badge{display:inline-block;padding:2px 6px;border-radius:5px;font-size:9px;font-weight:700;text-transform:uppercase;}
+.eb-blocked{background:rgba(239,68,68,.2);color:#fca5a5;}
+.eb-rate   {background:rgba(251,146,60,.2);color:#fdba74;}
+.eb-agent  {background:rgba(167,139,250,.2);color:#c4b5fd;}
+.eb-path   {background:rgba(251,191,36,.2);color:#fde68a;}
+
+/* IP table */
+.ip-table{width:100%;border-collapse:collapse;font-size:12px;font-family:'Share Tech Mono',monospace;}
+.ip-table td{padding:8px 14px;border-bottom:1px solid rgba(255,255,255,.04);color:#fca5a5;}
+.ip-table td:last-child{color:#475569;font-size:10px;text-align:right;}
+.ip-table tr:hover td{background:rgba(239,68,68,.04);}
+
+/* Class info bar */
+.ci-card{
+  background:linear-gradient(135deg,rgba(99,102,241,.08),rgba(139,92,246,.08));
+  border:1px solid rgba(99,102,241,.2);border-radius:14px;
+  padding:16px 20px;margin-bottom:20px;
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;
+}
+.ci-item{display:flex;flex-direction:column;gap:3px;}
+.ci-lbl{font-size:10px;color:#64748b;text-transform:uppercase;letter-spacing:.06em;}
+.ci-val{font-size:13px;font-weight:600;color:#c4b5fd;}
+
+/* Chart row */
+.chart-row{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:20px;}
+@media(max-width:900px){.chart-row{grid-template-columns:1fr;}}
+.chart-box{
+  background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.07);
+  border-radius:14px;padding:18px 20px;
+}
+.chart-label{font-size:12px;font-weight:700;color:#e2e8f0;margin-bottom:14px;}
+</style>
+</head>
+<body style="background:#0a0e1a;">
+
+<!-- ─── Top Bar ─── -->
+<div class="admin-topbar">
+  <div class="admin-brand">
+    <div class="admin-brand-icon">🛡</div>
+    <div>
+      <div class="admin-brand-name">CUI Sahuwal — Administration</div>
+      <div class="admin-brand-sub">SMART ATTENDANCE SYSTEM · ADMIN PANEL</div>
+    </div>
+  </div>
+  <div class="admin-topbar-right">
+    <!-- Notification Bell -->
+    <button class="notif-btn" onclick="toggleAlerts()" title="Security Alerts">
+      🔔
+      <span class="notif-badge {% if new_attacks == 0 %}hidden{% endif %}" id="notif-count">
+        {{ new_attacks if new_attacks > 0 else '' }}
+      </span>
+    </button>
+    <span class="admin-user">👤 {{ admin_email }}</span>
+    <a href="/admin/logout" class="btn-logout">🚪 Logout</a>
+  </div>
+</div>
+
+<!-- ─── Attack Alert Panel ─── -->
+<div class="alert-panel" id="alert-panel">
+  <div class="alert-panel-hdr">
+    🚨 Security Alerts
+    <button class="alert-close" onclick="toggleAlerts()">✕</button>
+  </div>
+  <div id="alert-list">
+    {% if security_log %}
+      {% for ev in security_log[:6] %}
+      <div class="alert-item">
+        <div class="alert-ts">{{ ev.ts }}</div>
+        <div class="alert-ev">
+          {% if ev.event=='BLOCKED' %}🚫{% elif ev.event=='RATE_LIMIT' %}⚡{% elif ev.event=='BAD_AGENT' %}🤖{% else %}🔍{% endif %}
+          {{ ev.event }}
+        </div>
+        <div class="alert-ip">{{ ev.ip }}</div>
+        <div class="alert-detail">{{ ev.detail }}</div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="alert-empty">✅ No attacks detected yet</div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ─── Main Body ─── -->
+<div class="admin-body">
+
+  <!-- Class Info -->
+  <div class="ci-card">
+    <div class="ci-item"><div class="ci-lbl">Campus</div><div class="ci-val">{{ ci.campus }}</div></div>
+    <div class="ci-item"><div class="ci-lbl">Course</div><div class="ci-val">{{ ci.course }}</div></div>
+    <div class="ci-item"><div class="ci-lbl">Subject Code</div><div class="ci-val">{{ ci.subject_code }}</div></div>
+    <div class="ci-item"><div class="ci-lbl">Class</div><div class="ci-val">{{ ci.class }}</div></div>
+    <div class="ci-item"><div class="ci-lbl">Teacher</div><div class="ci-val">{{ ci.teacher }}</div></div>
+    <div class="ci-item"><div class="ci-lbl">Program</div><div class="ci-val">{{ ci.program }}</div></div>
+    <div class="ci-item"><div class="ci-lbl">Session</div><div class="ci-val">{{ ci.session or 'N/A' }}</div></div>
+    <div class="ci-item"><div class="ci-lbl">Class Days</div><div class="ci-val">{{ total_days }}</div></div>
+  </div>
+
+  <!-- Stat Cards -->
+  <div class="admin-stats">
+    <div class="astat as-blue">
+      <div class="astat-icon">👥</div>
+      <div class="astat-num">{{ total_students }}</div>
+      <div class="astat-lbl">Total Students</div>
+    </div>
+    <div class="astat as-green">
+      <div class="astat-icon">📊</div>
+      <div class="astat-num">{{ avg_marks }}</div>
+      <div class="astat-lbl">Avg Total Marks</div>
+    </div>
+    <div class="astat as-purple">
+      <div class="astat-icon">📚</div>
+      <div class="astat-num">{{ courses|length }}</div>
+      <div class="astat-lbl">Courses Configured</div>
+    </div>
+    <div class="astat as-red">
+      <div class="astat-icon">🚨</div>
+      <div class="astat-num">{{ security_log|length }}</div>
+      <div class="astat-lbl">Security Events</div>
+    </div>
+    <div class="astat as-yellow">
+      <div class="astat-icon">🛡</div>
+      <div class="astat-num">{{ total_blocked }}</div>
+      <div class="astat-lbl">IPs Blocked</div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="chart-row">
+    <div class="chart-box">
+      <div class="chart-label">📊 Student Total Marks Distribution</div>
+      <canvas id="marksChart" height="110"></canvas>
+    </div>
+    <div class="chart-box">
+      <div class="chart-label">🎯 Attendance Overview</div>
+      <canvas id="attDonut" height="110"></canvas>
+    </div>
+  </div>
+
+  <!-- Student Portal Table -->
+  <div class="card-wrap" style="margin-bottom:20px;">
+    <div class="card-wrap-hdr" style="color:#a5b4fc;background:rgba(99,102,241,.07);">
+      🎓 Student Portal — Full Marks &amp; Attendance Detail
+    </div>
+    <div style="overflow-x:auto;">
+    <table class="a-table">
+      <thead>
+        <tr>
+          <th>#</th><th>Student</th>
+          <th>A1</th><th>A2</th><th>Q1</th><th>Q2</th>
+          <th style="color:#a78bfa;">MID</th>
+          <th>A3</th><th>A4</th><th>Q3</th><th>Q4</th>
+          <th style="color:#fbbf24;">FINAL</th>
+          <th>Att%</th><th>Total/160</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        {% set t = s.total %}
+        <tr>
+          <td style="color:#475569;font-size:10px;">{{ loop.index }}</td>
+          <td>
+            <div class="s-name">{{ s.name }}</div>
+            <div class="s-reg">{{ s.reg }}</div>
+          </td>
+          {% for f in ['assign1','assign2','quiz1','quiz2'] %}
+          <td>{% if s[f] %}<span class="mval">{{ s[f] }}</span>{% else %}<span class="mval-empty">–</span>{% endif %}</td>
+          {% endfor %}
+          <td>{% if s.mid %}<span class="mval" style="color:#c4b5fd;">{{ s.mid }}</span>{% else %}<span class="mval-empty">–</span>{% endif %}</td>
+          {% for f in ['assign3','assign4','quiz3','quiz4'] %}
+          <td>{% if s[f] %}<span class="mval">{{ s[f] }}</span>{% else %}<span class="mval-empty">–</span>{% endif %}</td>
+          {% endfor %}
+          <td>{% if s.final %}<span class="mval" style="color:#fcd34d;">{{ s.final }}</span>{% else %}<span class="mval-empty">–</span>{% endif %}</td>
+          <td>
+            {% set ap = s.att_pct %}
+            <span style="font-size:11px;font-weight:700;color:{% if ap>=75 %}#34d399{% elif ap>=50 %}#fbbf24{% else %}#f87171{% endif %};">
+              {{ ap }}%
+            </span>
+          </td>
+          <td>
+            <div class="mini-bar-wrap">
+              <div class="mini-bar">
+                <div class="mini-fill" style="width:{{ [t/160*100,100]|min }}%;background:{% if t>=112 %}#10b981{% elif t>=80 %}#fbbf24{% else %}#6366f1{% endif %};"></div>
+              </div>
+              <span style="font-size:11px;font-weight:700;color:{% if t>=112 %}#34d399{% elif t>=80 %}#fbbf24{% else %}#f87171{% endif %};">
+                {% if t > 0 %}{{ t }}{% else %}–{% endif %}
+              </span>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- Security section: two col -->
+  <div class="two-col">
+
+    <!-- Blocked IPs -->
+    <div class="card-wrap">
+      <div class="card-wrap-hdr" style="color:#fca5a5;background:rgba(239,68,68,.06);">
+        🚫 Blocked IPs — Permanent Deterrence List
+      </div>
+      <table class="ip-table">
+        {% for ip in fake_ips %}
+        <tr><td>{{ ip }}</td><td>Blacklisted</td></tr>
+        {% endfor %}
+        {% for ip in blocked_ips %}
+        <tr><td>{{ ip }}</td><td>Runtime Block</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+
+    <!-- Security Events -->
+    <div class="card-wrap">
+      <div class="card-wrap-hdr" style="color:#93c5fd;background:rgba(99,102,241,.06);">
+        📋 Security Event Log <span style="font-weight:400;color:#475569;font-size:11px;">— {{ security_log|length }} events</span>
+      </div>
+      {% if security_log %}
+      <div style="max-height:320px;overflow-y:auto;">
+      <table class="ev-table">
+        <tbody>
+          {% for ev in security_log %}
+          <tr>
+            <td>{{ ev.ts }}</td>
+            <td>
+              {% if ev.event=='BLOCKED' %}<span class="ev-badge eb-blocked">🚫 blocked</span>
+              {% elif ev.event=='RATE_LIMIT' %}<span class="ev-badge eb-rate">⚡ rate</span>
+              {% elif ev.event=='BAD_AGENT' %}<span class="ev-badge eb-agent">🤖 agent</span>
+              {% else %}<span class="ev-badge eb-path">🔍 path</span>{% endif %}
+            </td>
+            <td>{{ ev.ip }}</td>
+            <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#475569;font-size:10px;">{{ ev.detail }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% else %}
+      <div style="padding:30px;text-align:center;color:#334155;font-size:13px;">✅ No attacks detected — system is clean</div>
+      {% endif %}
+    </div>
+
+  </div>
+
+</div><!-- /admin-body -->
+
+<script>
+// ── Notification bell toggle ────────────────────────────────────
+function toggleAlerts() {
+  document.getElementById('alert-panel').classList.toggle('open');
+  // Clear badge when opened
+  const badge = document.getElementById('notif-count');
+  badge.classList.add('hidden');
+  badge.textContent = '';
+}
+
+// ── Live poll for new attacks every 10s ────────────────────────
+let lastTotal = {{ security_log|length }};
+function pollAlerts() {
+  fetch('/admin/api/alerts')
+    .then(r => r.json())
+    .then(d => {
+      const newCount = d.total - lastTotal;
+      if (newCount > 0) {
+        lastTotal = d.total;
+        const badge = document.getElementById('notif-count');
+        badge.textContent = newCount;
+        badge.classList.remove('hidden');
+        // Flash badge
+        badge.style.background = '#ff0000';
+        setTimeout(() => badge.style.background = '#ef4444', 800);
+
+        // Refresh alert list
+        const list = document.getElementById('alert-list');
+        list.innerHTML = d.events.map(ev => `
+          <div class="alert-item">
+            <div class="alert-ts">${ev.ts}</div>
+            <div class="alert-ev">${ev.event}</div>
+            <div class="alert-ip">${ev.ip}</div>
+            <div class="alert-detail">${ev.detail || ''}</div>
+          </div>`).join('');
+      }
+    }).catch(() => {});
+}
+setInterval(pollAlerts, 10000);
+
+// ── Marks bar chart ─────────────────────────────────────────────
+const studentNames  = {{ students | map(attribute='name') | list | tojson }};
+const studentTotals = {{ students | map(attribute='total') | list | tojson }};
+const MAX_TOTAL     = 160;
+
+new Chart(document.getElementById('marksChart'), {
+  type: 'bar',
+  data: {
+    labels: studentNames.map(n => n.length > 14 ? n.slice(0,13)+'…' : n),
+    datasets: [{
+      label: 'Total Marks',
+      data: studentTotals,
+      backgroundColor: studentTotals.map(v =>
+        v >= 112 ? '#10b98199' : v >= 80 ? '#fbbf2499' : '#6366f199'),
+      borderColor: studentTotals.map(v =>
+        v >= 112 ? '#10b981' : v >= 80 ? '#fbbf24' : '#6366f1'),
+      borderWidth: 2, borderRadius: 6,
+    },{
+      label: 'Max (160)',
+      data: studentNames.map(() => MAX_TOTAL),
+      backgroundColor: 'rgba(255,255,255,.03)',
+      borderColor: 'rgba(255,255,255,.08)',
+      borderWidth: 1, borderRadius: 6,
+    }]
+  },
+  options: {
+    responsive:true,
+    plugins:{
+      legend:{ labels:{ color:'#94a3b8', font:{size:11} } },
+      tooltip:{ backgroundColor:'#1e293b', titleColor:'#e2e8f0', bodyColor:'#94a3b8' }
+    },
+    scales:{
+      x:{ ticks:{color:'#64748b',font:{size:9}}, grid:{color:'rgba(255,255,255,.03)'} },
+      y:{ ticks:{color:'#64748b'}, grid:{color:'rgba(255,255,255,.03)'}, beginAtZero:true, max:160 }
+    }
+  }
+});
+
+// ── Attendance doughnut ─────────────────────────────────────────
+const attGood  = {{ students | selectattr('att_pct','ge',75) | list | length }};
+const attRisk  = {{ students | selectattr('att_pct','ge',50) | selectattr('att_pct','lt',75) | list | length }};
+const attLow   = {{ students | selectattr('att_pct','lt',50) | list | length }};
+
+new Chart(document.getElementById('attDonut'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Good ≥75%', 'At Risk 50–74%', 'Low <50%'],
+    datasets:[{
+      data: [attGood, attRisk, attLow],
+      backgroundColor: ['#10b981cc','#f59e0bcc','#ef4444cc'],
+      borderColor: ['#10b981','#f59e0b','#ef4444'], borderWidth:2,
+    }]
+  },
+  options:{
+    cutout:'68%', responsive:true,
+    plugins:{
+      legend:{ position:'bottom', labels:{ color:'#94a3b8', padding:12, font:{size:11} } },
+      tooltip:{ backgroundColor:'#1e293b', titleColor:'#e2e8f0', bodyColor:'#94a3b8' }
+    }
+  }
+});
+</script>
+</body>
+</html>

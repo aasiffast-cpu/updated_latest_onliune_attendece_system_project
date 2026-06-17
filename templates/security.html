@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Security Dashboard — CUI Sahuwal</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+<style>
+/* ─── Security-specific overrides ─── */
+.sec-header{
+  background:linear-gradient(135deg,#1a0000 0%,#3b0000 50%,#1a0000 100%);
+  border:1px solid rgba(239,68,68,.3); border-radius:14px;
+  padding:18px 22px; margin-bottom:20px;
+  display:flex; align-items:center; justify-content:space-between;
+}
+.sec-title{ font-size:20px; font-weight:800; color:#fca5a5; display:flex; align-items:center; gap:10px; }
+.sec-live { display:flex; align-items:center; gap:7px; font-size:12px; color:#f87171; }
+.sec-pulse { width:9px; height:9px; border-radius:50%; background:#ef4444; animation:pulse 1.2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1);} 50%{opacity:.5;transform:scale(1.2);} }
+
+/* Stat cards */
+.sec-stats{ display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:20px; }
+@media(max-width:900px){ .sec-stats{grid-template-columns:repeat(2,1fr);} }
+.sec-stat{
+  background:rgba(239,68,68,.06); border:1px solid rgba(239,68,68,.15);
+  border-radius:12px; padding:16px; text-align:center;
+}
+.sec-stat-num  { font-size:28px; font-weight:800; }
+.sec-stat-lbl  { font-size:11px; color:#64748b; margin-top:3px; }
+.s-red    { color:#ef4444; border-left:3px solid #ef4444; }
+.s-orange { color:#f97316; border-left:3px solid #f97316; }
+.s-yellow { color:#fbbf24; border-left:3px solid #fbbf24; }
+.s-green  { color:#10b981; border-left:3px solid #10b981; }
+
+/* Tables */
+.sec-grid{ display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px; }
+@media(max-width:800px){ .sec-grid{grid-template-columns:1fr;} }
+.sec-card{
+  background:rgba(255,255,255,.02); border:1px solid rgba(255,255,255,.07);
+  border-radius:12px; overflow:hidden;
+}
+.sec-card-hdr{
+  padding:12px 16px; font-size:12px; font-weight:700; letter-spacing:.06em;
+  display:flex; align-items:center; justify-content:space-between;
+  border-bottom:1px solid rgba(255,255,255,.06);
+}
+.sec-card-hdr.red{ color:#fca5a5; background:rgba(239,68,68,.07); }
+.sec-card-hdr.green{ color:#6ee7b7; background:rgba(16,185,129,.07); }
+.sec-card-hdr.blue{ color:#93c5fd; background:rgba(99,102,241,.07); }
+
+.ip-table{ width:100%; border-collapse:collapse; font-family:'Share Tech Mono',monospace; }
+.ip-table td{ padding:8px 14px; font-size:12px; border-bottom:1px solid rgba(255,255,255,.04); }
+.ip-table td:first-child{ color:#fca5a5; }
+.ip-table td:last-child{ color:#64748b; font-size:11px; text-align:right; }
+.ip-table tr:last-child td{ border-bottom:none; }
+.ip-table tr:hover td{ background:rgba(239,68,68,.05); }
+
+/* Event badge */
+.ev-badge{
+  display:inline-block; padding:2px 7px; border-radius:5px;
+  font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.05em;
+}
+.ev-blocked   { background:rgba(239,68,68,.2); color:#fca5a5; }
+.ev-rate      { background:rgba(251,146,60,.2); color:#fdba74; }
+.ev-agent     { background:rgba(167,139,250,.2); color:#c4b5fd; }
+.ev-path      { background:rgba(251,191,36,.2); color:#fde68a; }
+
+/* Full-width log table */
+.log-table{ width:100%; border-collapse:collapse; font-size:12px; }
+.log-table th{ padding:9px 12px; font-size:10px; font-weight:600; text-transform:uppercase; color:#64748b; border-bottom:1px solid rgba(255,255,255,.07); }
+.log-table td{ padding:9px 12px; border-bottom:1px solid rgba(255,255,255,.03); font-family:'Share Tech Mono',monospace; }
+.log-table td:first-child{ color:#475569; font-size:11px; }
+.log-table td:nth-child(3){ color:#fca5a5; }
+.log-table td:last-child{ color:#64748b; font-size:11px; max-width:300px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.log-empty{ padding:30px; text-align:center; color:#334155; font-size:13px; }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">👁</div>
+    <span class="brand-name">FaceAttend</span>
+  </div>
+  <ul class="nav-links">
+    <li><a href="/"           class="nav-link"><span class="nav-icon">⚡</span>Dashboard</a></li>
+    <li><a href="/live"       class="nav-link"><span class="nav-icon">🎥</span>Live Detection</a></li>
+    <li><a href="/students"   class="nav-link"><span class="nav-icon">👥</span>Students</a></li>
+    <li><a href="/attendance" class="nav-link"><span class="nav-icon">📋</span>Records</a></li>
+    <li><a href="/portal"     class="nav-link"><span class="nav-icon">🎓</span>Student Portal</a></li>
+    <li><a href="/security"   class="nav-link active"><span class="nav-icon">🔒</span>Security</a></li>
+    <li><a href="/admin/login"  class="nav-link"><span class="nav-icon">🛡</span>Admin Panel</a></li>
+    <li><a href="/download"   class="nav-link"><span class="nav-icon">📥</span>Download</a></li>
+  </ul>
+  <div class="sidebar-footer">
+    <a href="/change_class" class="reload-btn" style="display:block;text-align:center;text-decoration:none;color:inherit;">🔀 Change Class</a>
+  </div>
+</nav>
+
+<main class="main-content">
+
+  <!-- Header -->
+  <div class="sec-header">
+    <div class="sec-title">🔒 Security Firewall Dashboard</div>
+    <div class="sec-live"><div class="sec-pulse"></div> MONITORING ACTIVE</div>
+  </div>
+
+  <!-- Stat Cards -->
+  <div class="sec-stats">
+    <div class="sec-stat s-red">
+      <div class="sec-stat-num">{{ total_blocked }}</div>
+      <div class="sec-stat-lbl">Total IPs Blocked</div>
+    </div>
+    <div class="sec-stat s-orange">
+      <div class="sec-stat-num">{{ blocked_ips|length }}</div>
+      <div class="sec-stat-lbl">Runtime Blocks</div>
+    </div>
+    <div class="sec-stat s-yellow">
+      <div class="sec-stat-num">{{ log|length }}</div>
+      <div class="sec-stat-lbl">Security Events</div>
+    </div>
+    <div class="sec-stat s-green">
+      <div class="sec-stat-num">{{ fake_ips|length }}</div>
+      <div class="sec-stat-lbl">Deterrence Blocklist</div>
+    </div>
+  </div>
+
+  <!-- Two-col: blocked IPs + Deterrence list -->
+  <div class="sec-grid">
+
+    <!-- Runtime blocked IPs -->
+    <div class="sec-card">
+      <div class="sec-card-hdr red">🚫 Runtime Blocked IPs <span style="color:#64748b;font-weight:400;">this session</span></div>
+      {% if blocked_ips %}
+      <table class="ip-table">
+        {% for ip in blocked_ips %}
+        <tr>
+          <td>{{ ip }}</td>
+          <td>Auto-blocked</td>
+        </tr>
+        {% endfor %}
+      </table>
+      {% else %}
+      <div class="log-empty">✅ No IPs blocked this session</div>
+      {% endif %}
+    </div>
+
+    <!-- Fake deterrence blocklist -->
+    <div class="sec-card">
+      <div class="sec-card-hdr red">🛡 Permanent Blocklist <span style="color:#64748b;font-weight:400;">known attackers</span></div>
+      <table class="ip-table">
+        {% for ip in fake_ips %}
+        <tr>
+          <td>{{ ip }}</td>
+          <td>Blacklisted</td>
+        </tr>
+        {% endfor %}
+      </table>
+    </div>
+
+  </div>
+
+  <!-- Security Event Log -->
+  <div class="sec-card" style="margin-bottom:0;">
+    <div class="sec-card-hdr blue">📋 Security Event Log <span style="color:#64748b;font-weight:400;">last {{ log|length }} events</span></div>
+    {% if log %}
+    <div style="overflow-x:auto;">
+    <table class="log-table">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Event</th>
+          <th>IP Address</th>
+          <th>Detail</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in log %}
+        <tr>
+          <td>{{ ev.ts }}</td>
+          <td>
+            {% if ev.event == 'BLOCKED' %}
+              <span class="ev-badge ev-blocked">🚫 Blocked</span>
+            {% elif ev.event == 'RATE_LIMIT' %}
+              <span class="ev-badge ev-rate">⚡ Rate Limit</span>
+            {% elif ev.event == 'BAD_AGENT' %}
+              <span class="ev-badge ev-agent">🤖 Bad Agent</span>
+            {% elif ev.event == 'PATH_SCAN' %}
+              <span class="ev-badge ev-path">🔍 Path Scan</span>
+            {% else %}
+              <span class="ev-badge" style="background:rgba(255,255,255,.1);color:#94a3b8;">{{ ev.event }}</span>
+            {% endif %}
+          </td>
+          <td>{{ ev.ip }}</td>
+          <td>{{ ev.detail }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+    <div class="log-empty">✅ No security events recorded — system is clean</div>
+    {% endif %}
+  </div>
+
+</main>
+
+<script>
+// Auto-refresh every 30s to show new events
+setTimeout(() => location.reload(), 30000);
+</script>
+</body>
+</html>

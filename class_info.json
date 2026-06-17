@@ -1,9 +1,10 @@
 {
   "class": "FA24-BCS-C",
   "teacher": "Ms. Kanwal Fatima",
-  "course": "Artificial Intelligence",
-  "subject_code": "CSC232",
+  "course": "Artificial Intelligence Lab",
+  "subject_code": "CSC232L",
   "program": "BCS",
   "campus": "COMSATS University Islamabad - Sahiwal Campus",
-  "session": "SP26"
+  "session": "SP26",
+  "semester": "4"
 }

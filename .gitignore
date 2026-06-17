@@ -3,36 +3,45 @@ __pycache__/
 *.py[cod]
 *.pyo
 *.pyd
-*.egg-info/
-.eggs/
-dist/
-build/
-*.egg
+*.pyc
+.Python
 
-# Virtual env
+# Virtual environments
 venv/
 env/
-.venv/
-.env
+.env/
+ENV/
 
-# Encodings (regenerate with encode.py)
+# Flask
+instance/
+.webassets-cache
+
+# Face Recognition data (large binary files)
 encodings.pkl
+*.pkl
 
-# Attendance data (auto-generated)
+# User data (not committed to GitHub)
 attendance/
-
-# Dataset (add your own photos)
+uploads/
+student_files/
+marks/
 dataset/
 
 # OS
 .DS_Store
 Thumbs.db
+desktop.ini
 
 # IDE
 .vscode/
 .idea/
-*.suo
-*.user
+*.swp
+*.swo
 
 # Logs
 *.log
+
+# Distribution
+dist/
+build/
+*.egg-info/

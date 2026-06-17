@@ -23,6 +23,9 @@
     <li><a href="/students" class="nav-link" id="nav-students"><span class="nav-icon">👥</span>Students</a></li>
     <li><a href="/match_photo" class="nav-link" id="nav-match"><span class="nav-icon">📸</span>Match Photo</a></li>
     <li><a href="/attendance" class="nav-link active" id="nav-records"><span class="nav-icon">📋</span>Records</a></li>
+    <li><a href="/portal" class="nav-link" id="nav-portal"><span class="nav-icon">🎓</span>Student Portal</a></li>
+    <li><a href="/security"     class="nav-link"><span class="nav-icon">🔒</span>Security</a></li>
+    <li><a href="/admin/login"  class="nav-link"><span class="nav-icon">🛡</span>Admin Panel</a></li>
     <li><a href="/download" class="nav-link" id="nav-download"><span class="nav-icon">📥</span>Download Excel</a></li>
   </ul>
   <div class="sidebar-footer">
@@ -37,7 +40,11 @@
   <header class="topbar">
     <div class="topbar-left">
       <h1 class="page-title">Attendance Records</h1>
-      <span class="page-sub">{{ total }} record(s) found</span>
+      <span class="page-sub">
+        📚 {{ ci.course }} ({{ ci.subject_code }}) &nbsp;·&nbsp;
+        🎓 {{ ci.class }} &nbsp;·&nbsp;
+        {{ total }} record(s)
+      </span>
     </div>
     <div class="topbar-right">
       <a href="/download?date={{ date_filter if date_filter else '' }}" class="btn-primary" id="download-report-btn">
