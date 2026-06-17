@@ -97,6 +97,12 @@ def firewall():
             _sec_log("BAD_AGENT", ip, ua[:80])
             return render_template("firewall.html", ip=ip,
                                    reason="Malicious scanner / bot detected"), 403
+    
+    # 3. Exempt streaming & session endpoints from rate limiting
+    if request.path in ('/video_feed', '/api/session'):
+        return  # skip rate limit for camera stream
+
+    # 4. Rate limiting for all other requests
     now = time.time()
     with RATE_LIMIT_LOCK:
         hits = [t for t in RATE_LIMIT.get(ip,[]) if now-t < RATE_WINDOW]
@@ -118,13 +124,17 @@ def firewall():
 
 @app.after_request
 def security_headers(response):
-    response.headers["X-Frame-Options"]        = "DENY"
+    # Don't add restrictive headers to the video stream
+    if request.path == '/video_feed':
+        return response
+    response.headers["X-Frame-Options"]        = "SAMEORIGIN"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-XSS-Protection"]       = "1; mode=block"
     response.headers["Referrer-Policy"]        = "strict-origin-when-cross-origin"
     response.headers["Server"]                 = "CUI-Sahuwal/2.0"
     response.headers["X-Powered-By"]           = "CUI-Attendance-System"
-    response.headers["Permissions-Policy"]     = "geolocation=(), microphone=(), camera=(self)"
+    # Allow camera access for live detection page
+    response.headers["Permissions-Policy"]     = "geolocation=(), microphone=()"
     return response
 
 @app.route("/security")

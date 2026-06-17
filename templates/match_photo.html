@@ -2,11 +2,91 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>Smart Attendance — Match Photo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+<style>
+.match-wrapper{
+  display:grid;grid-template-columns:1fr 1fr;gap:24px;
+  padding:22px 24px;
+}
+@media(max-width:900px){.match-wrapper{grid-template-columns:1fr;}}
+
+/* Upload card */
+.upload-card{
+  background:rgba(255,255,255,.03);border:2px dashed rgba(99,102,241,.3);
+  border-radius:18px;padding:36px 24px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:14px;
+  cursor:pointer;transition:all .2s;min-height:340px;
+}
+.upload-card:hover,.upload-card.dragover{
+  border-color:rgba(99,102,241,.7);background:rgba(99,102,241,.07);
+}
+.upload-icon{font-size:52px;}
+.upload-title{font-size:18px;font-weight:700;color:#e2e8f0;}
+.upload-sub  {font-size:13px;color:#64748b;text-align:center;}
+
+/* Preview */
+#preview-img{
+  max-width:100%;max-height:260px;border-radius:12px;
+  object-fit:contain;display:none;
+  border:2px solid rgba(99,102,241,.3);
+}
+
+/* Button */
+.btn-match{
+  background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;
+  border:none;border-radius:12px;padding:12px 32px;
+  font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;
+  transition:all .2s;margin-top:4px;
+}
+.btn-match:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(99,102,241,.4);}
+.btn-match:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+
+/* Result card */
+.result-card{
+  background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);
+  border-radius:18px;padding:28px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:16px;min-height:340px;
+}
+.result-empty{color:#475569;text-align:center;}
+.result-empty-icon{font-size:48px;margin-bottom:8px;}
+
+/* Match result */
+.match-result{width:100%;display:none;flex-direction:column;align-items:center;gap:16px;}
+.match-avatar{
+  width:72px;height:72px;border-radius:20px;
+  background:linear-gradient(135deg,#10b981,#059669);
+  display:flex;align-items:center;justify-content:center;
+  font-size:30px;font-weight:800;color:#fff;
+}
+.match-avatar.fail{background:linear-gradient(135deg,#ef4444,#dc2626);}
+.match-name{font-size:22px;font-weight:800;color:#e2e8f0;text-align:center;}
+.match-reg {font-size:13px;color:#64748b;font-family:monospace;}
+.match-msg {
+  font-size:13px;text-align:center;padding:10px 16px;
+  border-radius:10px;width:100%;
+}
+.match-msg.success{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.25);color:#34d399;}
+.match-msg.warning{background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.25);color:#fcd34d;}
+.match-msg.danger {background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.25); color:#f87171;}
+
+/* Confidence bar */
+.conf-wrap{width:100%;}
+.conf-label{display:flex;justify-content:space-between;font-size:12px;color:#94a3b8;margin-bottom:6px;}
+.conf-track{height:8px;background:rgba(255,255,255,.08);border-radius:4px;}
+.conf-fill{height:100%;border-radius:4px;transition:width .6s ease;}
+
+/* Spinner */
+.spinner{
+  width:40px;height:40px;border:3px solid rgba(255,255,255,.1);
+  border-top-color:#6366f1;border-radius:50%;
+  animation:spin .7s linear infinite;display:none;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+</style>
 </head>
 <body>
 
@@ -17,11 +97,185 @@
     <span class="brand-name">FaceAttend</span>
   </div>
   <ul class="nav-links">
-    <li><a href="/" class="nav-link"><span class="nav-icon">⚡</span>Dashboard</a></li>
-    <li><a href="/live" class="nav-link"><span class="nav-icon">🎥</span>Live Detection</a></li>
-    <li><a href="/students" class="nav-link"><span class="nav-icon">👥</span>Students</a></li>
+    <li><a href="/"           class="nav-link"><span class="nav-icon">⚡</span>Dashboard</a></li>
+    <li><a href="/live"       class="nav-link"><span class="nav-icon">🎥</span>Live Detection</a></li>
+    <li><a href="/students"   class="nav-link"><span class="nav-icon">👥</span>Students</a></li>
     <li><a href="/match_photo" class="nav-link active"><span class="nav-icon">📸</span>Match Photo</a></li>
     <li><a href="/attendance" class="nav-link"><span class="nav-icon">📋</span>Records</a></li>
-    <li><a href="/download" class="nav-link"><span class="nav-icon">📥</span>Download Excel</a></li>
-    <li><a href="/security"     class="nav-link"><span class="nav-icon">🔒</span>Security</a></li>
-    <li><a href="/admin/login"  class="nav-link"><span class="nav-icon">🛡</span>Admin Panel</a></li>
+    <li><a href="/portal"     class="nav-link"><span class="nav-icon">🎓</span>Student Portal</a></li>
+    <li><a href="/security"   class="nav-link"><span class="nav-icon">🔒</span>Security</a></li>
+    <li><a href="/admin/login" class="nav-link"><span class="nav-icon">🛡</span>Admin Panel</a></li>
+    <li><a href="/download"   class="nav-link"><span class="nav-icon">📥</span>Download Excel</a></li>
+  </ul>
+  <div class="sidebar-footer">
+    <form action="/reload_encodings" method="POST">
+      <button type="submit" class="reload-btn">🔄 Reload Faces</button>
+    </form>
+    <a href="/change_class" class="reload-btn" style="display:block;text-align:center;margin-top:8px;text-decoration:none;color:inherit;">🔀 Change Class</a>
+  </div>
+</nav>
+
+<!-- Main -->
+<main class="main-content">
+  <header class="topbar">
+    <div class="topbar-left">
+      <h1 class="page-title">📸 Match Photo</h1>
+      <span class="page-sub">Upload a photo to identify student &amp; mark attendance</span>
+    </div>
+  </header>
+
+  <div class="match-wrapper">
+
+    <!-- Left: Upload -->
+    <div>
+      <div class="upload-card" id="drop-zone"
+           onclick="document.getElementById('photo-input').click()"
+           ondragover="event.preventDefault();this.classList.add('dragover')"
+           ondragleave="this.classList.remove('dragover')"
+           ondrop="handleDrop(event)">
+        <div class="upload-icon" id="upload-icon">📸</div>
+        <div class="upload-title" id="upload-title">Drop photo here</div>
+        <div class="upload-sub">or click to browse · JPG, PNG, WEBP</div>
+        <img id="preview-img" src="" alt="Preview"/>
+      </div>
+      <input type="file" id="photo-input" accept="image/*" style="display:none"
+             onchange="previewPhoto(this)"/>
+
+      <div style="margin-top:14px;display:flex;gap:10px;">
+        <button class="btn-match" id="btn-match" onclick="submitMatch()" disabled>
+          🔍 Match Face
+        </button>
+        <button class="btn-match" style="background:rgba(255,255,255,.08);box-shadow:none;"
+                onclick="resetForm()">↺ Reset</button>
+      </div>
+    </div>
+
+    <!-- Right: Result -->
+    <div class="result-card" id="result-card">
+      <div class="result-empty" id="result-empty">
+        <div class="result-empty-icon">🤔</div>
+        <p>Upload a photo and click <strong>Match Face</strong><br/>to identify the student</p>
+      </div>
+      <div class="spinner" id="spinner"></div>
+      <div class="match-result" id="match-result">
+        <div class="match-avatar" id="m-avatar">?</div>
+        <div class="match-name" id="m-name">—</div>
+        <div class="match-reg"  id="m-reg">—</div>
+        <div class="conf-wrap">
+          <div class="conf-label">
+            <span>Confidence</span><span id="m-conf-pct">0%</span>
+          </div>
+          <div class="conf-track">
+            <div class="conf-fill" id="m-conf-bar" style="width:0%"></div>
+          </div>
+        </div>
+        <div class="match-msg" id="m-msg"></div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script>
+let selectedFile = null;
+
+function previewPhoto(input) {
+  if (!input.files[0]) return;
+  selectedFile = input.files[0];
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = document.getElementById('preview-img');
+    img.src = e.target.result;
+    img.style.display = 'block';
+    document.getElementById('upload-icon').style.display  = 'none';
+    document.getElementById('upload-title').style.display = 'none';
+    document.getElementById('btn-match').disabled = false;
+  };
+  reader.readAsDataURL(selectedFile);
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) {
+    selectedFile = file;
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    document.getElementById('photo-input').files = dt.files;
+    previewPhoto(document.getElementById('photo-input'));
+  }
+}
+
+function resetForm() {
+  selectedFile = null;
+  document.getElementById('photo-input').value = '';
+  document.getElementById('preview-img').style.display  = 'none';
+  document.getElementById('upload-icon').style.display  = '';
+  document.getElementById('upload-title').style.display = '';
+  document.getElementById('btn-match').disabled = true;
+  document.getElementById('result-empty').style.display  = '';
+  document.getElementById('match-result').style.display  = 'none';
+  document.getElementById('spinner').style.display       = 'none';
+}
+
+function submitMatch() {
+  if (!selectedFile) return;
+  document.getElementById('result-empty').style.display  = 'none';
+  document.getElementById('match-result').style.display  = 'none';
+  document.getElementById('spinner').style.display       = 'block';
+  document.getElementById('btn-match').disabled = true;
+
+  const fd = new FormData();
+  fd.append('photo', selectedFile);
+
+  fetch('/match_photo', { method:'POST', body:fd })
+    .then(r => r.json())
+    .then(d => {
+      document.getElementById('spinner').style.display = 'none';
+      document.getElementById('btn-match').disabled    = false;
+      showResult(d);
+    })
+    .catch(() => {
+      document.getElementById('spinner').style.display = 'none';
+      document.getElementById('btn-match').disabled    = false;
+      showResult({matched:false, message:'Network error — please try again'});
+    });
+}
+
+function showResult(d) {
+  const el = document.getElementById('match-result');
+  el.style.display = 'flex';
+
+  const avatar  = document.getElementById('m-avatar');
+  const name    = document.getElementById('m-name');
+  const reg     = document.getElementById('m-reg');
+  const confPct = document.getElementById('m-conf-pct');
+  const confBar = document.getElementById('m-conf-bar');
+  const msg     = document.getElementById('m-msg');
+
+  if (d.matched) {
+    avatar.textContent = d.name ? d.name[0].toUpperCase() : '✓';
+    avatar.className   = 'match-avatar';
+    name.textContent   = d.name || 'Unknown';
+    reg.textContent    = d.reg_no || '';
+    const pct = d.confidence || 0;
+    confPct.textContent = pct + '%';
+    confBar.style.width = Math.min(pct, 100) + '%';
+    confBar.style.background = pct >= 80 ? '#10b981' : pct >= 65 ? '#fbbf24' : '#ef4444';
+    msg.textContent   = d.message;
+    msg.className     = 'match-msg ' + (d.newly_marked ? 'success' : 'warning');
+  } else {
+    avatar.textContent = '✗';
+    avatar.className   = 'match-avatar fail';
+    name.textContent   = 'No Match Found';
+    reg.textContent    = '';
+    confPct.textContent = '0%';
+    confBar.style.width = '0%';
+    msg.textContent    = d.message || 'Could not identify this face.';
+    msg.className      = 'match-msg danger';
+  }
+}
+</script>
+</body>
+</html>

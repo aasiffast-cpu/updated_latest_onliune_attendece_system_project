@@ -8,6 +8,167 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+<style>
+/* ── Live Detection specific styles ── */
+.live-wrapper {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 20px;
+  padding: 22px 24px;
+  height: calc(100vh - 80px);
+}
+@media(max-width:900px){ .live-wrapper{grid-template-columns:1fr;} }
+
+/* Camera feed box */
+.camera-card {
+  background: #0a0e1a;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 18px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.camera-header {
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(255,255,255,.06);
+  background: rgba(255,255,255,.02);
+}
+.camera-title { font-size: 14px; font-weight: 700; color: #e2e8f0; display:flex;align-items:center;gap:8px; }
+.live-dot { width:9px;height:9px;border-radius:50%;background:#10b981;animation:livepulse 1.2s infinite; }
+@keyframes livepulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.4;transform:scale(1.3);}}
+
+.camera-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  position: relative;
+  min-height: 400px;
+}
+#video-feed {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+  display: block;
+}
+.camera-overlay-text {
+  position: absolute;
+  bottom: 14px; left: 14px;
+  background: rgba(0,0,0,.7);
+  border: 1px solid rgba(255,255,255,.1);
+  color: #94a3b8; font-size: 11px;
+  padding: 6px 12px; border-radius: 8px;
+  backdrop-filter: blur(6px);
+}
+
+/* Error state */
+.cam-error {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #64748b;
+  text-align: center;
+  padding: 30px;
+}
+.cam-error-icon { font-size: 48px; }
+.cam-error h3 { font-size: 16px; color: #94a3b8; }
+.cam-error p  { font-size: 13px; }
+
+/* Controls */
+.camera-controls {
+  padding: 14px 20px;
+  display: flex; gap: 10px;
+  border-top: 1px solid rgba(255,255,255,.06);
+  background: rgba(255,255,255,.02);
+}
+.btn-cam {
+  padding: 9px 18px; border-radius: 10px;
+  font-size: 13px; font-weight: 600;
+  border: none; cursor: pointer;
+  font-family: inherit; transition: all .15s;
+}
+.btn-start { background: linear-gradient(135deg,#10b981,#059669); color: #fff; }
+.btn-start:hover { transform:translateY(-1px); box-shadow:0 6px 18px rgba(16,185,129,.3); }
+.btn-stop  { background: rgba(239,68,68,.15); color:#f87171; border:1px solid rgba(239,68,68,.25); }
+.btn-stop:hover  { background: rgba(239,68,68,.25); }
+.btn-reload { background: rgba(99,102,241,.15); color:#a5b4fc; border:1px solid rgba(99,102,241,.25); }
+.btn-reload:hover{ background: rgba(99,102,241,.25); }
+
+/* Right panel */
+.side-panel { display:flex; flex-direction:column; gap:16px; overflow-y:auto; }
+
+/* Stat card */
+.stat-card {
+  background: rgba(255,255,255,.03);
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 14px; padding: 16px 18px;
+}
+.stat-card-title { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing:.06em; margin-bottom:10px; }
+.stat-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:13px; }
+.stat-row:last-child { margin-bottom:0; }
+.stat-lbl { color: #94a3b8; }
+.stat-val { font-weight: 700; color: #e2e8f0; }
+.stat-val.green { color: #34d399; }
+.stat-val.blue  { color: #60a5fa; }
+.stat-val.yellow{ color: #fbbf24; }
+
+/* Marked students list */
+.marked-card {
+  background: rgba(255,255,255,.03);
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 14px; overflow: hidden;
+  flex: 1;
+}
+.marked-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(255,255,255,.06);
+  font-size: 12px; font-weight: 700; color: #34d399;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.marked-count {
+  background: rgba(16,185,129,.2);
+  color: #34d399; border-radius: 20px;
+  padding: 2px 9px; font-size: 11px; font-weight: 700;
+}
+#marked-list { padding: 8px 0; max-height: 280px; overflow-y:auto; }
+.marked-item {
+  padding: 8px 16px;
+  display: flex; align-items: center; gap: 10px;
+  border-bottom: 1px solid rgba(255,255,255,.04);
+  font-size: 12px; animation: slideIn .2s ease;
+}
+@keyframes slideIn{from{opacity:0;transform:translateX(-8px);}to{opacity:1;transform:translateX(0);}}
+.marked-item:last-child { border-bottom: none; }
+.marked-avatar {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: linear-gradient(135deg,#10b981,#059669);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; color: #fff; flex-shrink: 0;
+}
+.marked-name { font-weight: 600; color: #e2e8f0; }
+.marked-reg  { font-size: 10px; color: #64748b; font-family: monospace; }
+.marked-empty { padding:20px; text-align:center; color:#334155; font-size:13px; }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 24px; right: 24px;
+  background: #10b981; color: #fff;
+  padding: 12px 20px; border-radius: 12px;
+  font-size: 13px; font-weight: 600;
+  transform: translateY(80px); opacity: 0;
+  transition: all .3s ease; z-index: 999;
+  box-shadow: 0 8px 24px rgba(16,185,129,.3);
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+</style>
 </head>
 <body>
 
@@ -18,9 +179,225 @@
     <span class="brand-name">FaceAttend</span>
   </div>
   <ul class="nav-links">
-    <li><a href="/" class="nav-link" id="nav-dashboard"><span class="nav-icon">⚡</span>Dashboard</a></li>
-    <li><a href="/live" class="nav-link active" id="nav-live"><span class="nav-icon">🎥</span>Live Detection</a></li>
-    <li><a href="/attendance" class="nav-link" id="nav-records"><span class="nav-icon">📋</span>Records</a></li>
-    <li><a href="/download" class="nav-link" id="nav-download"><span class="nav-icon">📥</span>Download Excel</a></li>
-    <li><a href="/security"     class="nav-link"><span class="nav-icon">🔒</span>Security</a></li>
-    <li><a href="/admin/login"  class="nav-link"><span class="nav-icon">🛡</span>Admin Panel</a></li>
+    <li><a href="/"           class="nav-link"        id="nav-dashboard"><span class="nav-icon">⚡</span>Dashboard</a></li>
+    <li><a href="/live"       class="nav-link active" id="nav-live"     ><span class="nav-icon">🎥</span>Live Detection</a></li>
+    <li><a href="/students"   class="nav-link"        id="nav-students" ><span class="nav-icon">👥</span>Students</a></li>
+    <li><a href="/match_photo" class="nav-link"       id="nav-match"    ><span class="nav-icon">📸</span>Match Photo</a></li>
+    <li><a href="/attendance" class="nav-link"        id="nav-records"  ><span class="nav-icon">📋</span>Records</a></li>
+    <li><a href="/portal"     class="nav-link"        id="nav-portal"   ><span class="nav-icon">🎓</span>Student Portal</a></li>
+    <li><a href="/security"   class="nav-link"                          ><span class="nav-icon">🔒</span>Security</a></li>
+    <li><a href="/admin/login" class="nav-link"                         ><span class="nav-icon">🛡</span>Admin Panel</a></li>
+    <li><a href="/download"   class="nav-link"        id="nav-download" ><span class="nav-icon">📥</span>Download Excel</a></li>
+  </ul>
+  <div class="sidebar-footer">
+    <form action="/reload_encodings" method="POST">
+      <button type="submit" class="reload-btn">🔄 Reload Faces</button>
+    </form>
+    <a href="/change_class" class="reload-btn" style="display:block;text-align:center;margin-top:8px;text-decoration:none;color:inherit;">🔀 Change Class</a>
+  </div>
+</nav>
+
+<!-- Main content -->
+<main class="main-content">
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <h1 class="page-title">🎥 Live Face Detection</h1>
+      <span class="page-sub">Real-time attendance marking via webcam</span>
+    </div>
+    <div class="topbar-right">
+      <div class="live-badge active">
+        <span class="pulse-dot"></span>
+        <span id="marked-count-top">0</span> marked today
+      </div>
+    </div>
+  </header>
+
+  <!-- Live wrapper -->
+  <div class="live-wrapper">
+
+    <!-- Camera feed -->
+    <div class="camera-card">
+      <div class="camera-header">
+        <div class="camera-title">
+          <div class="live-dot" id="live-indicator"></div>
+          Camera Feed — Face Recognition
+        </div>
+        <span style="font-size:11px;color:#64748b;">Confidence: {{ threshold }}%+ · HOG model</span>
+      </div>
+
+      <div class="camera-body" id="camera-body">
+        <!-- Video stream -->
+        <img id="video-feed"
+             src="/video_feed"
+             alt="Live camera feed"
+             onerror="showCameraError()"
+             onload="onFeedLoaded()"/>
+
+        <!-- Error state (hidden by default) -->
+        <div class="cam-error" id="cam-error">
+          <div class="cam-error-icon">📷</div>
+          <h3>Camera Not Available</h3>
+          <p>Could not connect to webcam.<br/>Make sure no other app is using the camera.</p>
+          <button class="btn-cam btn-reload" onclick="reloadFeed()" style="margin-top:10px;">🔄 Retry Camera</button>
+        </div>
+
+        <div class="camera-overlay-text" id="cam-overlay">
+          🟢 Streaming · {{ total_registered }} faces registered
+        </div>
+      </div>
+
+      <div class="camera-controls">
+        <button class="btn-cam btn-start" onclick="reloadFeed()">▶ Start / Restart</button>
+        <button class="btn-cam btn-stop"  onclick="stopFeed()">⏹ Stop Feed</button>
+        <button class="btn-cam btn-reload" onclick="location.reload()">🔄 Refresh Page</button>
+      </div>
+    </div>
+
+    <!-- Right panel -->
+    <div class="side-panel">
+
+      <!-- Stats -->
+      <div class="stat-card">
+        <div class="stat-card-title">📊 Session Stats</div>
+        <div class="stat-row">
+          <span class="stat-lbl">Registered Students</span>
+          <span class="stat-val blue">{{ total_registered }}</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-lbl">Marked Today</span>
+          <span class="stat-val green" id="session-count">0</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-lbl">Confidence Threshold</span>
+          <span class="stat-val yellow">{{ threshold }}%</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-lbl">Detection Model</span>
+          <span class="stat-val">HOG (Fast)</span>
+        </div>
+      </div>
+
+      <!-- Marked students -->
+      <div class="marked-card">
+        <div class="marked-header">
+          ✅ Marked Present
+          <span class="marked-count" id="marked-badge">0</span>
+        </div>
+        <div id="marked-list">
+          <div class="marked-empty" id="marked-empty">No attendance marked yet…</div>
+        </div>
+      </div>
+
+    </div>
+  </div><!-- /live-wrapper -->
+</main>
+
+<!-- Toast notification -->
+<div class="toast" id="toast"></div>
+
+<script>
+let feedActive = true;
+let knownMarked = new Set();
+let toastTimer  = null;
+
+function showCameraError() {
+  document.getElementById('cam-error').style.display  = 'flex';
+  document.getElementById('video-feed').style.display = 'none';
+  document.getElementById('cam-overlay').style.display = 'none';
+  document.getElementById('live-indicator').style.background = '#ef4444';
+}
+
+function onFeedLoaded() {
+  document.getElementById('cam-error').style.display   = 'none';
+  document.getElementById('video-feed').style.display  = 'block';
+  document.getElementById('live-indicator').style.background = '#10b981';
+}
+
+function reloadFeed() {
+  const img = document.getElementById('video-feed');
+  img.style.display = 'block';
+  document.getElementById('cam-error').style.display = 'none';
+  document.getElementById('cam-overlay').style.display = 'block';
+  img.src = '/video_feed?t=' + Date.now();
+  feedActive = true;
+  document.getElementById('live-indicator').style.background = '#10b981';
+}
+
+function stopFeed() {
+  const img = document.getElementById('video-feed');
+  img.src = '';
+  feedActive = false;
+  document.getElementById('live-indicator').style.background = '#ef4444';
+  showToast('⏹ Camera stopped', '#ef4444');
+}
+
+function showToast(msg, col) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = col || '#10b981';
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// Poll session to show who's been marked
+function pollSession() {
+  fetch('/api/session')
+    .then(r => r.json())
+    .then(d => {
+      // API returns: { marked: [{reg_no, name}, ...], count: N }
+      const marked = d.marked || [];
+      const count  = d.count  || 0;
+
+      document.getElementById('session-count').textContent    = count;
+      document.getElementById('marked-count-top').textContent = count;
+      document.getElementById('marked-badge').textContent     = count;
+
+      // Add newly marked students to list
+      marked.forEach(item => {
+        const reg  = item.reg_no;
+        const name = item.name || reg;
+        if (!knownMarked.has(reg)) {
+          knownMarked.add(reg);
+          addMarkedItem(reg, name);
+          showToast('✅ ' + name + ' marked present!');
+        }
+      });
+
+      if (count > 0) {
+        document.getElementById('marked-empty').style.display = 'none';
+      }
+    })
+    .catch(() => {});
+}
+
+function addMarkedItem(reg, name) {
+  const list = document.getElementById('marked-list');
+  const el   = document.createElement('div');
+  el.className = 'marked-item';
+  el.innerHTML = `
+    <div class="marked-avatar">${name[0] ? name[0].toUpperCase() : '?'}</div>
+    <div>
+      <div class="marked-name">${name}</div>
+      <div class="marked-reg">${reg}</div>
+    </div>`;
+  list.appendChild(el);
+}
+
+// Poll every 2.5 seconds
+setInterval(pollSession, 2500);
+pollSession();
+
+// Auto-retry camera if image fails to load within 4s
+setTimeout(() => {
+  const img = document.getElementById('video-feed');
+  if (!img.complete || img.naturalWidth === 0) {
+    showCameraError();
+  }
+}, 4000);
+</script>
+
+</body>
+</html>
